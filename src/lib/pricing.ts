@@ -1,0 +1,62 @@
+import { Types } from "mongoose";
+import { Coupon, Product } from "./models";
+import { checkDelivery } from "./delivery";
+import { getSettings } from "./settings";
+import { HttpError } from "./http";
+
+export type CartLine = { productId: string; sku: string; qty: number };
+
+/** Recalculates everything from the database. The client's prices are never used. */
+export async function quote(lines: CartLine[], pincode?: string, couponCode?: string, forOrder = false, lat?: number, lng?: number) {
+  if (!lines.length) throw new HttpError(400, "Your cart is empty.");
+  if (lines.some((l) => !Types.ObjectId.isValid(l.productId)))
+    throw new HttpError(409, "Your cart has preview items from before the shop was connected. Please remove them and add the products again.");
+  const ids = [...new Set(lines.map((l) => l.productId))];
+  const products = await Product.find({ _id: { $in: ids }, status: "active" }).lean();
+  const items = lines.map((l) => {
+    const p = products.find((x) => String(x._id) === l.productId);
+    const v = p?.variants.find((x) => x.sku === l.sku && x.active !== false);
+    if (!p || !v) throw new HttpError(409, "An item in your cart is no longer available. Please review your cart.");
+    if (forOrder && p.isPlaceholder) throw new HttpError(409, `${p.name} is a sample listing — online ordering opens once THE CREAMY CO publishes real prices.`);
+    const qty = Math.max(1, Math.floor(Number(l.qty) || 1));
+    if (qty > (v.stock ?? 0))
+      throw new HttpError(409, `Only ${v.stock ?? 0} left of ${p.name} (${v.label}).`, { sku: v.sku, available: v.stock ?? 0 });
+    return { product: p._id, name: p.name, sku: v.sku, variantLabel: v.label, price: v.price, qty, lineTotal: v.price * qty };
+  });
+  const subtotal = items.reduce((s, i) => s + i.lineTotal, 0);
+
+  let discount = 0;
+  let appliedCoupon: string | undefined;
+  if (couponCode) {
+    const c = await Coupon.findOne({ code: couponCode.toUpperCase().trim(), active: true }).lean();
+    const now = new Date();
+    if (!c) throw new HttpError(400, "This discount code isn't valid.");
+    if ((c.startsAt && c.startsAt > now) || (c.endsAt && c.endsAt < now)) throw new HttpError(400, "This discount code has expired.");
+    if (c.usageLimit && (c.used ?? 0) >= c.usageLimit) throw new HttpError(400, "This discount code has reached its limit.");
+    if (subtotal < (c.minOrder ?? 0)) throw new HttpError(400, `This code needs a minimum order of ₹${c.minOrder}.`);
+    discount = c.type === "flat" ? c.value : Math.round((subtotal * c.value) / 100);
+    if (c.maxDiscount) discount = Math.min(discount, c.maxDiscount);
+    discount = Math.min(discount, subtotal);
+    appliedCoupon = c.code;
+  }
+
+  let delivery = null as Awaited<ReturnType<typeof checkDelivery>> | null;
+  let deliveryFee = 0;
+  let minOrderWarning: string | undefined;
+  if (pincode || (typeof lat === "number" && typeof lng === "number")) {
+    delivery = await checkDelivery(pincode || "", { lat, lng });
+    if (delivery.serviceable) {
+      const afterDiscount = subtotal - discount;
+      if (afterDiscount < delivery.minOrder) {
+        minOrderWarning = `Minimum order for your area is ₹${delivery.minOrder}.`;
+        if (forOrder) throw new HttpError(400, minOrderWarning);
+      }
+      deliveryFee = delivery.freeAbove && afterDiscount >= delivery.freeAbove ? 0 : delivery.fee;
+    }
+  }
+  const settings = await getSettings();
+  // Prices are tax-inclusive. If a tax % is configured it's shown as the included portion.
+  const total = subtotal - discount + deliveryFee;
+  const tax = settings.taxPercent ? Math.round((total * settings.taxPercent) / (100 + settings.taxPercent)) : 0;
+  return { items, subtotal, discount, couponCode: appliedCoupon, deliveryFee, tax, total, delivery, minOrderWarning };
+}

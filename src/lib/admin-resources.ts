@@ -1,0 +1,133 @@
+import { z } from "zod";
+import type { Model } from "mongoose";
+import { Catalogue, Category, Coupon, DeliveryZone, Enquiry, Event, Product, Testimonial, EVENT_CATEGORIES } from "./models";
+
+const str = z.string().trim();
+const optStr = z.string().trim().optional().or(z.literal("")).transform((v) => v || undefined);
+const num = z.coerce.number();
+const date = z.union([z.coerce.date(), z.literal(""), z.null()]).optional().transform((v) => (v ? v : undefined));
+const slug = str.toLowerCase().regex(/^[a-z0-9-]+$/, "Slug may use lowercase letters, numbers and hyphens");
+
+const variant = z.object({
+  _id: z.string().optional(),
+  sku: str.min(1, "SKU required"),
+  label: str.min(1, "Variant label required"),
+  size: optStr,
+  packaging: optStr,
+  price: num.min(0),
+  mrp: z.coerce.number().optional(),
+  stock: num.int().min(0),
+  lowStockThreshold: num.int().min(0).default(5),
+  active: z.boolean().default(true),
+});
+
+export type Resource = { model: Model<any>; module: string; schema: z.ZodType<any>; search?: string[]; sort?: Record<string, 1 | -1> };
+
+export const RESOURCES: Record<string, Resource> = {
+  products: {
+    model: Product,
+    module: "products",
+    search: ["name", "flavour", "slug"],
+    sort: { order: 1, createdAt: -1 },
+    schema: z.object({
+      name: str.min(2),
+      slug,
+      flavour: optStr,
+      category: optStr,
+      shortDescription: optStr,
+      description: optStr,
+      images: z.array(z.string().url()).default([]),
+      accent: optStr,
+      variants: z.array(variant).min(1, "Add at least one size/variant"),
+      ingredients: optStr,
+      allergens: optStr,
+      storage: optStr,
+      featured: z.boolean().default(false),
+      isPlaceholder: z.boolean().default(false),
+      status: z.enum(["active", "draft", "archived"]).default("draft"),
+      order: num.default(0),
+    }),
+  },
+  categories: {
+    model: Category,
+    module: "products",
+    sort: { order: 1 },
+    schema: z.object({ name: str.min(2), slug, description: optStr, image: optStr, order: num.default(0), active: z.boolean().default(true) }),
+  },
+  zones: {
+    model: DeliveryZone,
+    module: "delivery",
+    sort: { code: 1 },
+    schema: z.object({
+      name: str.min(2),
+      code: str.min(1).max(4),
+      pincodes: z.array(str.regex(/^[1-9]\d{5}$/, "Each PIN must be 6 digits")).default([]),
+      active: z.boolean().default(true),
+      fee: num.min(0).default(0),
+      freeAbove: num.min(0).default(0),
+      minOrder: num.min(0).default(0),
+      etaLabel: str.min(2),
+      etaMinutes: num.min(0).default(0),
+      note: optStr,
+    }),
+  },
+  coupons: {
+    model: Coupon,
+    module: "coupons",
+    search: ["code"],
+    schema: z.object({
+      code: str.toUpperCase().min(3).max(30),
+      type: z.enum(["percent", "flat"]),
+      value: num.min(0),
+      maxDiscount: z.coerce.number().optional(),
+      minOrder: num.min(0).default(0),
+      startsAt: date,
+      endsAt: date,
+      usageLimit: z.coerce.number().optional(),
+      active: z.boolean().default(true),
+    }),
+  },
+  testimonials: {
+    model: Testimonial,
+    module: "content",
+    search: ["name", "quote"],
+    sort: { order: 1, createdAt: -1 },
+    schema: z.object({
+      name: str.min(2),
+      context: optStr,
+      quote: str.min(5),
+      status: z.enum(["pending", "approved", "rejected"]),
+      published: z.boolean().default(false),
+      order: num.default(0),
+    }),
+  },
+  events: {
+    model: Event,
+    module: "content",
+    search: ["name", "venue", "location"],
+    sort: { date: -1, createdAt: -1 },
+    schema: z.object({
+      name: str.min(2),
+      category: z.enum(EVENT_CATEGORIES),
+      date,
+      venue: optStr,
+      location: optStr,
+      description: optStr,
+      images: z.array(z.string().url()).default([]),
+      video: optStr,
+      showInServed: z.boolean().default(false),
+      published: z.boolean().default(false),
+    }),
+  },
+  catalogues: {
+    model: Catalogue,
+    module: "content",
+    schema: z.object({ title: str.min(2), kind: z.enum(["product", "wholesale", "pricelist", "other"]), url: z.string().url(), published: z.boolean().default(false) }),
+  },
+  enquiries: {
+    model: Enquiry,
+    module: "enquiries",
+    search: ["name", "company", "mobile", "email"],
+    schema: z.object({ status: z.enum(["New", "Contacted", "In Progress", "Completed", "Rejected"]), notes: optStr }),
+  },
+};
