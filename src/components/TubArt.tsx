@@ -193,7 +193,7 @@ export function TubArt({
       </text>
       <text style={{ fontFamily: "var(--font-sans)", fontSize: 9.5, fontWeight: 700, letterSpacing: 3 }} fill={ink} opacity="0.8">
         <textPath href={`#${u("arcSize")}`} startOffset="50%" textAnchor="middle">
-          {`${size.toUpperCase()} · SMALL BATCH`}
+          {`${size.toUpperCase()} · HANDCRAFTED`}
         </textPath>
       </text>
 

@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 import { SITE } from "@/lib/site";
+import { getSettings } from "@/lib/settings";
 export const metadata: Metadata = { title: "Shipping & Delivery Policy", alternates: { canonical: "/policies/shipping-delivery" } };
 
-export default function Shipping() {
+export const revalidate = 300;
+
+export default async function Shipping() {
+  const p = (await getSettings()).delivery.pricing;
   return (
     <LegalPage title="Shipping & Delivery Policy">
       <h2>Where we deliver</h2>
@@ -15,7 +19,21 @@ export default function Shipping() {
       <h2>Delivery estimates</h2>
       <p>Times are estimates from order confirmation and depend on order acceptance, stock, operating hours, traffic, weather and delivery capacity. We'll keep you updated as your order moves through "Preparing", "Out for Delivery" and "Delivered".</p>
       <h2>Charges</h2>
-      <p>Delivery charges, any minimum order value and any free-delivery threshold depend on your zone and are shown at checkout before you pay.</p>
+      {p.enabled ? (
+        <>
+          <p>Delivery is charged by road distance from our {p.storeName} store:</p>
+          <ul>
+            <li><b>Up to {p.freeKm} km:</b> free delivery.</li>
+            <li><b>Beyond {p.freeKm} km:</b> ₹{p.perKm} for each extra km (part of a km counts as a full km){p.maxFee ? `, up to ₹${p.maxFee}` : ""}.</li>
+            {!!p.freeAbove && <li><b>Orders above ₹{p.freeAbove}:</b> free delivery at any distance we serve.</li>}
+            {!!p.handlingFee && <li><b>{p.handlingLabel}:</b> ₹{p.handlingFee} per order.</li>}
+            {!!p.gstPercent && <li><b>GST:</b> {p.gstPercent}% is added to the delivery{p.handlingFee ? " and handling" : ""} fee. Item prices already include GST.</li>}
+          </ul>
+          <p>The exact distance and every charge are shown at checkout before you pay. Some areas may have a minimum order value.</p>
+        </>
+      ) : (
+        <p>Delivery charges, any minimum order value and any free-delivery threshold depend on your zone and are shown at checkout before you pay.</p>
+      )}
       <h2>Operating hours & pauses</h2>
       <p>We accept delivery orders during our operating hours. We may pause deliveries temporarily (for example, due to weather or high demand); the website will tell you when this happens.</p>
       <h2>Receiving your order</h2>

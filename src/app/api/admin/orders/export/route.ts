@@ -15,7 +15,7 @@ export const GET = handle(async (req: Request) => {
   const to = u.searchParams.get("to");
   if (from || to) f.createdAt = { ...(from ? { $gte: new Date(from) } : {}), ...(to ? { $lte: new Date(to + "T23:59:59") } : {}) };
   const orders = await Order.find(f).sort({ createdAt: -1 }).lean();
-  const head = ["Order No", "Date", "Customer", "Mobile", "Email", "Items", "Subtotal", "Discount", "Delivery", "Total", "Payment status", "Payment ID", "Order status", "Zone", "PIN"];
+  const head = ["Order No", "Date", "Customer", "Mobile", "Email", "Items", "Subtotal", "Discount", "Distance km", "Chargeable km", "Delivery fee", "Handling fee", "Delivery GST", "Total", "Payment status", "Payment ID", "Order status", "Zone", "PIN"];
   const rows = orders.map((o) =>
     [
       o.orderNo,
@@ -26,7 +26,11 @@ export const GET = handle(async (req: Request) => {
       o.items.map((i) => `${i.name} ${i.variantLabel} x${i.qty}`).join("; "),
       o.subtotal,
       o.discount,
+      o.charges?.distanceKm ?? o.deliveryLocation?.distanceKm,
+      o.charges?.chargeableKm,
       o.deliveryFee,
+      o.handlingFee,
+      o.deliveryGst,
       o.total,
       o.paymentStatus,
       o.razorpayPaymentId,

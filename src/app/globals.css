@@ -331,3 +331,12 @@ html.dark .admin-ui {
 .admin-ui main table th { color: #8a839c; letter-spacing: 0.06em; }
 .admin-ui main table tbody tr { transition: background-color 0.15s; }
 .admin-ui main table tbody tr:hover { background: #faf8fd; }
+
+/* Admin polish (Dec 2026): calmer tables, tabular numbers, sticky headers and nicer focus. */
+.admin-ui main table { font-variant-numeric: tabular-nums; }
+.admin-ui main table thead th { position: sticky; top: 0; z-index: 1; background: #faf9fc; border-bottom: 1px solid #efecf4; font-size: 10.5px; }
+.admin-ui main table tbody td { vertical-align: middle; }
+.admin-ui main .rounded-2xl.bg-card { border-radius: 1.1rem; }
+.admin-ui main select.field, .admin-ui main select[aria-label="Status"] { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236b6480' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.6rem center; padding-right: 1.8rem; }
+.admin-ui :where(button, a, input, select):focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+.admin-ui ::selection { background: #ddd0f7; }

@@ -3,6 +3,7 @@ import { Coupon, Product } from "./models";
 import { checkDelivery } from "./delivery";
 import { getSettings } from "./settings";
 import { HttpError } from "./http";
+import { computeDeliveryCharges, type DeliveryCharges } from "./delivery-fee";
 
 export type CartLine = { productId: string; sku: string; qty: number };
 
@@ -42,6 +43,7 @@ export async function quote(lines: CartLine[], pincode?: string, couponCode?: st
 
   let delivery = null as Awaited<ReturnType<typeof checkDelivery>> | null;
   let deliveryFee = 0;
+  let charges: DeliveryCharges | undefined;
   let minOrderWarning: string | undefined;
   if (pincode || (typeof lat === "number" && typeof lng === "number")) {
     delivery = await checkDelivery(pincode || "", { lat, lng });
@@ -51,12 +53,23 @@ export async function quote(lines: CartLine[], pincode?: string, couponCode?: st
         minOrderWarning = `Minimum order for your area is ₹${delivery.minOrder}.`;
         if (forOrder) throw new HttpError(400, minOrderWarning);
       }
-      deliveryFee = delivery.freeAbove && afterDiscount >= delivery.freeAbove ? 0 : delivery.fee;
+      if (delivery.pricing) {
+        // Distance-based: free within the free radius, then a per-km fee, plus GST on the fee.
+        charges = computeDeliveryCharges(delivery.location.distanceKm, delivery.pricing, afterDiscount);
+        deliveryFee = charges.deliveryFee;
+      } else {
+        deliveryFee = delivery.freeAbove && afterDiscount >= delivery.freeAbove ? 0 : delivery.fee;
+      }
     }
   }
   const settings = await getSettings();
-  // Prices are tax-inclusive. If a tax % is configured it's shown as the included portion.
-  const total = subtotal - discount + deliveryFee;
-  const tax = settings.taxPercent ? Math.round((total * settings.taxPercent) / (100 + settings.taxPercent)) : 0;
-  return { items, subtotal, discount, couponCode: appliedCoupon, deliveryFee, tax, total, delivery, minOrderWarning };
+  const handlingFee = charges?.handlingFee ?? 0;
+  const deliveryGst = charges?.gst ?? 0;
+  // Item prices are tax-inclusive: if a tax % is configured it's shown as the included portion of the goods.
+  // Delivery GST is charged on top of the delivery and handling fees.
+  const goods = subtotal - discount;
+  const legacyBase = charges ? goods : goods + deliveryFee;
+  const tax = settings.taxPercent ? Math.round((legacyBase * settings.taxPercent) / (100 + settings.taxPercent)) : 0;
+  const total = goods + deliveryFee + handlingFee + deliveryGst;
+  return { items, subtotal, discount, couponCode: appliedCoupon, deliveryFee, handlingFee, deliveryGst, charges, tax, total, delivery, minOrderWarning };
 }

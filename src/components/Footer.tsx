@@ -37,7 +37,7 @@ export async function Footer() {
             <img src="/brand/logo.png" alt="" className="size-14 rounded-full ring-1 ring-white/30" />
             <span className="creamy text-3xl md:text-4xl">The Creamy Co</span>
           </Link>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-white/70">Small-batch ice cream, made in Hyderabad.</p>
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-white/70">Handcrafted ice cream, made in Hyderabad.</p>
           <p className="mt-2 flex items-baseline gap-2">
             <span className="hand text-[28px] leading-none text-gold">Vamshi Reddy</span>
             <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">Founder</span>
@@ -79,13 +79,24 @@ export async function Footer() {
               </ul>
             </div>
           </div>
+
+          {/* licences: FSSAI logo with the licence number under it, and GSTIN */}
+          <div className="mt-12 flex flex-wrap items-stretch gap-4">
+            <div className="flex flex-col items-center justify-center rounded-2xl bg-white px-5 py-3 text-center shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/fssai-logo.png" alt="FSSAI" width={300} height={148} className="h-10 w-auto" />
+              <p className="mt-1.5 font-sans text-[11px] font-bold tracking-wide text-[#1f2a6b]">Lic. No. {s.fssai}</p>
+            </div>
+            <div className="flex flex-col justify-center rounded-2xl border border-white/20 bg-white/[0.06] px-5 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">GSTIN</p>
+              <p className="mt-1 font-mono text-[14px] font-semibold tracking-wider text-white">{s.gst}</p>
+            </div>
+          </div>
         </div>
         <div className="border-t border-white/15">
           <div className="container-x flex flex-col gap-3 py-5 text-xs text-white/65 md:flex-row md:items-center md:justify-between">
             <p>
               © 2026 THE CREAMY CO · All rights reserved
-              {s.fssai && <> · FSSAI Lic. No. {s.fssai}</>}
-              {s.gst && <> · GSTIN {s.gst}</>}
             </p>
             <ul className="flex flex-wrap gap-x-5 gap-y-2">
               {POLICIES.map(([l, h]) => (

@@ -6,6 +6,7 @@ import { Loader2, Printer, Phone, MapPin, Navigation, Copy, MessageCircle, Bankn
 import clsx from "clsx";
 import { api, PageTitle, Pill, toast } from "@/components/admin/ui";
 import { inr } from "@/lib/site";
+import { deliveryBillLines } from "@/lib/delivery-fee";
 import { MANUAL_STATUSES } from "@/lib/order-statuses";
 import { mapsLink, directionsLink, mapsEmbed } from "@/lib/maps";
 
@@ -140,7 +141,12 @@ export default function AdminOrder({ params }: { params: Promise<{ id: string }>
             <dl className="ml-auto mt-3 w-full max-w-xs space-y-1.5 border-t border-[#f0edf5] pt-3 text-sm">
               <div className="flex justify-between text-navy/65"><dt>Subtotal</dt><dd className="tabular-nums">{inr(o.subtotal)}</dd></div>
               {!!o.discount && <div className="flex justify-between text-emerald-700"><dt>Discount {o.couponCode}</dt><dd>−{inr(o.discount)}</dd></div>}
-              <div className="flex justify-between text-navy/65"><dt>Delivery</dt><dd className="tabular-nums">{o.deliveryFee ? inr(o.deliveryFee) : "Free"}</dd></div>
+              {deliveryBillLines(o).map((l) => (
+                <div key={l.key} className="text-navy/65">
+                  <div className="flex justify-between"><dt>{l.label}</dt><dd className="tabular-nums">{l.free ? "Free" : inr(l.amount)}</dd></div>
+                  {l.note && <p className="text-xs text-navy/45">{l.note}</p>}
+                </div>
+              ))}
               <div className="flex justify-between pt-1 text-[16px] font-bold"><dt>Total</dt><dd className="tabular-nums">{inr(o.total)}</dd></div>
             </dl>
           </div>

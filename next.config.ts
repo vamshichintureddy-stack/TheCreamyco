@@ -4,12 +4,12 @@ const isProd = process.env.NODE_ENV === "production";
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"} https://checkout.razorpay.com`,
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"} https://checkout.razorpay.com https://*.razorpay.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://res.cloudinary.com https://*.razorpay.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://api.cloudinary.com https://api.web3forms.com https://api.razorpay.com https://lumberjack.razorpay.com",
-  "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://maps.google.com https://www.google.com",
+  "connect-src 'self' https://api.cloudinary.com https://api.web3forms.com https://*.razorpay.com",
+  "frame-src 'self' https://*.razorpay.com https://maps.google.com https://www.google.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

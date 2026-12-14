@@ -8,10 +8,12 @@ import { ItemThumb } from "./ItemThumb";
 import clsx from "clsx";
 import { useCart, useLocation, type DeliveryInfo } from "@/lib/store";
 import { inr } from "@/lib/site";
+import { DeliveryBillRows } from "./DeliveryBillRows";
+import type { BillSource } from "@/lib/delivery-fee";
 
 type Addr = { _id?: string; label?: string; name: string; mobile: string; house: string; street: string; area: string; city: string; district: string; state: string; pincode: string; landmark?: string; lat?: number; lng?: number };
 type Delivery = DeliveryInfo;
-type Quote = { subtotal: number; discount: number; deliveryFee: number; total: number; tax: number; couponCode?: string; delivery: Delivery | null; items: { name: string; variantLabel: string; qty: number; lineTotal: number }[] };
+type Quote = BillSource & { subtotal: number; discount: number; deliveryFee: number; total: number; tax: number; couponCode?: string; delivery: Delivery | null; items: { name: string; variantLabel: string; qty: number; lineTotal: number }[] };
 
 const STEPS = ["Details", "Address", "Review", "Payment"];
 const EMPTY: Addr = { name: "", mobile: "", house: "", street: "", area: "", city: "Hyderabad", district: "", state: "Telangana", pincode: "", landmark: "" };
@@ -376,7 +378,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                           {delivery.serviceable ? <Check size={16} className="mt-0.5 shrink-0" /> : closedLike ? <Clock size={16} className="mt-0.5 shrink-0" /> : <AlertCircle size={16} className="mt-0.5 shrink-0" />}
                           <span>
                             {delivery.serviceable
-                              ? `We deliver here · ${delivery.zone?.etaLabel} · ${delivery.location ? `${delivery.location.distanceKm} km from Bahadurpally` : delivery.zone?.name}`
+                              ? `We deliver here · ${delivery.zone?.etaLabel} · ${delivery.location ? `${delivery.location.distanceKm} km from ${delivery.location.originHub || "Bahadurpally"}` : delivery.zone?.name}`
                               : closedLike
                                 ? "Deliveries are paused right now"
                                 : delivery.reason === "invalid"
@@ -390,7 +392,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                       <div className="rounded-2xl bg-mint/70 p-4 text-[12.5px] text-leaf-dark sm:col-span-2">
                         <p className="flex items-center gap-1.5 font-semibold">
                           <Navigation size={13} />
-                          From Bahadurpally (500043) to {delivery.location.area}, {delivery.location.district} · {delivery.location.distanceKm} km · {delivery.location.etaLabel}
+                          From {delivery.location.originHub || "Bahadurpally"} to {delivery.location.area}, {delivery.location.district} · {delivery.location.distanceKm} km · {delivery.location.etaLabel}
                         </p>
                         {delivery.location.aiSummary && (
                           <p className="mt-1 flex items-start gap-1.5 text-leaf-dark/85">
@@ -433,7 +435,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                       <div className="rounded-2xl border border-ink/10 bg-card/60 p-4">
                         <p className="label">Expected</p>
                         <p className="font-serif text-[24px] font-[460] leading-tight">{quote.delivery?.zone?.etaLabel}</p>
-                        {quote.delivery?.location && <p className="mt-1 text-[12.5px] text-ink/60">{quote.delivery.location.distanceKm} km from our Bahadurpally hub</p>}
+                        {quote.delivery?.location && <p className="mt-1 text-[12.5px] text-ink/60">{quote.delivery.location.distanceKm} km from our {quote.delivery.location.originHub || "Bahadurpally"} store</p>}
                         <p className="mt-1 text-[12px] text-ink/45">Depends on order acceptance, stock and opening hours.</p>
                       </div>
                     </div>
@@ -545,8 +547,8 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
             <dl className="mt-6 space-y-2.5 border-t border-dashed border-ink/25 pt-5 text-[14.5px]">
               <div className="flex justify-between"><dt className="text-ink/65">Subtotal</dt><dd className="tabular-nums">{inr(quote?.subtotal ?? sub)}</dd></div>
               {!!quote?.discount && <div className="flex justify-between text-leaf"><dt>Discount {quote.couponCode && `(${quote.couponCode})`}</dt><dd className="tabular-nums">− {inr(quote.discount)}</dd></div>}
-              <div className="flex justify-between"><dt className="text-ink/65">Delivery</dt><dd>{quote?.delivery?.serviceable ? (quote.deliveryFee ? inr(quote.deliveryFee) : "Free") : <span className="text-ink/45">After address</span>}</dd></div>
-              {!!quote?.tax && <div className="flex justify-between text-[12.5px] text-ink/50"><dt>Includes taxes</dt><dd className="tabular-nums">{inr(quote.tax)}</dd></div>}
+              {quote?.delivery?.serviceable ? <DeliveryBillRows o={quote} /> : <div className="flex justify-between"><dt className="text-ink/65">Delivery</dt><dd><span className="text-ink/45">After address</span></dd></div>}
+              {!!quote?.tax && <div className="flex justify-between text-[12.5px] text-ink/50"><dt>GST included in item prices</dt><dd className="tabular-nums">{inr(quote.tax)}</dd></div>}
               <div className="flex items-baseline justify-between border-t border-dashed border-ink/25 pt-4">
                 <dt className="font-semibold">Total</dt>
                 <dd className="font-serif text-[30px] font-[460] tabular-nums">{inr(total)}</dd>

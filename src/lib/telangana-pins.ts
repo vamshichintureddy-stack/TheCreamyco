@@ -37,11 +37,16 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-/** Approximate road distance in km from Bahadurpally (500043). */
-export function roadDistanceFromHub(lat: number, lng: number): number {
-  const straight = haversineKm(ORIGIN_HUB.lat, ORIGIN_HUB.lng, lat, lng);
+/** Approximate road distance in km between two points (straight line × 1.25 for roads). */
+export function roadDistanceKm(fromLat: number, fromLng: number, toLat: number, toLng: number): number {
+  const straight = haversineKm(fromLat, fromLng, toLat, toLng);
   if (straight < 0.4) return 1;
   return Math.max(1, Number((straight * 1.25).toFixed(1)));
+}
+
+/** Approximate road distance in km from Bahadurpally (500043). */
+export function roadDistanceFromHub(lat: number, lng: number): number {
+  return roadDistanceKm(ORIGIN_HUB.lat, ORIGIN_HUB.lng, lat, lng);
 }
 
 type PinRef = { area: string; district: string; region: "Hyderabad" | "Telangana"; lat: number; lng: number };

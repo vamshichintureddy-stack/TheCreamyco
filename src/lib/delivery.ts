@@ -2,6 +2,7 @@ import { connectDB } from "./db";
 import { DeliveryZone } from "./models";
 import { getSettings } from "./settings";
 import { SITE } from "./site";
+import { computeDeliveryCharges, type DeliveryPricing } from "./delivery-fee";
 import {
   analyzeCoordinatesLocation,
   analyzeTelanganaLocation,
@@ -9,6 +10,9 @@ import {
   isTelanganaPin,
   reverseGeocodeCoords,
   roadDistanceFromHub,
+  roadDistanceKm,
+  etaForDistance,
+  ORIGIN_HUB,
   type LocationAnalysis,
   type ReverseGeoResult,
 } from "./telangana-pins";
@@ -22,10 +26,13 @@ export type DeliveryCheck =
   | {
       serviceable: true;
       zone: { code: string; name: string; etaLabel: string };
+      /** Delivery fee before GST for this distance (order-value waiver not applied). */
       fee: number;
       freeAbove: number;
       minOrder: number;
       location: DeliveryLocationInfo;
+      /** Present when distance-based pricing is on. */
+      pricing?: DeliveryPricing;
     }
   | {
       serviceable: false;
@@ -112,6 +119,17 @@ export async function checkDelivery(
     ? await analyzeCoordinatesLocation(opts.lat!, opts.lng!, { pincode: /^[1-9]\d{5}$/.test(pincode) ? pincode : undefined, geo })
     : await analyzeTelanganaLocation(pincode);
 
+  // Measure from the store set in admin. With the default store the analysed distance is kept as is.
+  const pricing = settings.delivery.pricing;
+  const movedStore = Math.abs(pricing.storeLat - ORIGIN_HUB.lat) > 1e-4 || Math.abs(pricing.storeLng - ORIGIN_HUB.lng) > 1e-4;
+  if (movedStore && Number.isFinite(analysis.lat) && Number.isFinite(analysis.lng)) {
+    const targetLat = hasCoords ? opts.lat! : analysis.lat;
+    const targetLng = hasCoords ? opts.lng! : analysis.lng;
+    analysis.distanceKm = roadDistanceKm(pricing.storeLat, pricing.storeLng, targetLat, targetLng);
+    Object.assign(analysis, etaForDistance(analysis.distanceKm));
+  }
+  analysis.originHub = pricing.storeName;
+
   // Pull admin-configured fees/minOrder for Hyderabad (Zone A) or Telangana (Zone B).
   const lookupPin = analysis.pincode || pincode;
   const matchedZone = lookupPin ? await DeliveryZone.findOne({ pincodes: lookupPin, active: true }).lean() : null;
@@ -137,8 +155,9 @@ export async function checkDelivery(
       name: zoneName,
       etaLabel: analysis.etaLabel,
     },
-    fee: fallbackZone?.fee ?? 0,
-    freeAbove: fallbackZone?.freeAbove ?? 0,
+    fee: pricing.enabled ? computeDeliveryCharges(analysis.distanceKm, pricing, 0).deliveryFee : fallbackZone?.fee ?? 0,
+    freeAbove: pricing.enabled ? pricing.freeAbove : fallbackZone?.freeAbove ?? 0,
+    pricing: pricing.enabled ? pricing : undefined,
     minOrder: fallbackZone?.minOrder ?? 0,
     location: {
       ...analysis,

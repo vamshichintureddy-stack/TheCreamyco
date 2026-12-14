@@ -1,7 +1,8 @@
 import { HomeHero } from "@/components/home/HomeHero";
 import { AboutStatement } from "@/components/home/AboutStatement";
 import { ExploreFlavours } from "@/components/home/ExploreFlavours";
-import { FlavourFinder } from "@/components/home/FlavourFinder";
+import { DeliveryUpdate } from "@/components/home/DeliveryUpdate";
+// FlavourFinder is kept in components/home in case it comes back.
 import { FaqPanel } from "@/components/home/FaqPanel";
 import { Testimonials } from "@/components/home/Testimonials";
 import { getFeatured, getTestimonials } from "@/lib/queries";
@@ -17,7 +18,7 @@ export default async function Home() {
       <HomeHero products={products} />
       <AboutStatement />
       <ExploreFlavours products={products} />
-      <FlavourFinder />
+      <DeliveryUpdate pricing={settings.delivery.pricing} openTime={settings.delivery.openTime} closeTime={settings.delivery.closeTime} acceptingOrders={settings.delivery.acceptingOrders && !settings.delivery.paused} />
       <FaqPanel whatsapp={settings.company.whatsapp} instagram={settings.social.instagram} facebook={settings.social.facebook} />
       <Testimonials items={testimonials} />
     </div>

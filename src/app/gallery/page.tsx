@@ -17,6 +17,11 @@ const PHOTOS = [
   { src: "/images/craft-scoops.jpg", alt: "A bowl of swirled mango and strawberry ice cream", cap: "mango swirl", ratio: "aspect-square" },
 ];
 
+const VIDEOS = [
+  { src: "/videos/wedding-reception.mp4", poster: "/videos/wedding-reception.jpg", alt: "The bride and groom enjoying THE CREAMY CO cups at their reception", cap: "the couple's first cup" },
+  { src: "/videos/little-guest.mp4", poster: "/videos/little-guest.jpg", alt: "A little guest being fed a THE CREAMY CO cup at a family function", cap: "our littlest guest" },
+];
+
 export const metadata: Metadata = {
   title: "Gallery",
   description: "Photographs and videos from THE CREAMY CO events, products and manufacturing.",
@@ -77,6 +82,35 @@ export default async function Gallery() {
             </Reveal>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/cups/strawberry.webp" alt="" className="absolute -bottom-4 -left-4 w-[18%] -rotate-[10deg] drop-shadow-xl" />
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- on video ---------- */}
+      <section id="videos" className="scroll-mt-24 pt-20 md:pt-24">
+        <div className="container-x">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className={h2}>On video.</h2>
+            <p className="hand -rotate-2 text-[26px] leading-none text-toffee">straight from the events we served</p>
+          </div>
+          <div className="mx-auto mt-12 grid max-w-[720px] grid-cols-2 gap-5 sm:gap-10">
+            {VIDEOS.map((v, i) => (
+              <Reveal key={v.src} delay={i * 0.08} className={`relative bg-surface p-2.5 pb-11 shadow-[0_1px_2px_rgba(42,30,23,0.12),0_20px_40px_-22px_rgba(42,30,23,0.45)] sm:p-3 sm:pb-12 ${i ? "rotate-[1.2deg]" : "-rotate-[1.2deg]"}`}>
+                <span aria-hidden className="absolute -top-3 left-1/2 z-10 h-6 w-16 -translate-x-1/2 rotate-[-3deg] bg-[#e9dcc0]/85 shadow-[0_1px_2px_rgba(42,30,23,0.15)]" />
+                <video
+                  src={v.src}
+                  poster={v.poster}
+                  aria-label={v.alt}
+                  className="aspect-[9/16] w-full bg-ink object-cover"
+                  controls
+                  muted
+                  loop
+                  playsInline
+                  preload="none"
+                />
+                <p className="hand absolute bottom-2.5 left-3 right-3 truncate text-[20px] leading-none text-ink/75 sm:text-[22px]">{v.cap}</p>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>

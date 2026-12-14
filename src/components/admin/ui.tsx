@@ -39,6 +39,11 @@ const TONES: Record<string, string> = {
   refunded: "bg-violet-100 text-violet-800",
   "Refund Initiated": "bg-violet-100 text-violet-800",
   Refunded: "bg-violet-100 text-violet-800",
+  restock: "bg-emerald-100 text-emerald-800",
+  adjustment: "bg-slate-100 text-slate-700",
+  order: "bg-sky-100 text-sky-800",
+  cancellation: "bg-amber-100 text-amber-800",
+  refund: "bg-violet-100 text-violet-800",
 };
 export function Pill({ v }: { v?: string | boolean | null }) {
   const s = typeof v === "boolean" ? (v ? "Yes" : "No") : v ?? "—";

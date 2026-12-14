@@ -133,6 +133,7 @@ export type DeliveryInfo = {
   freeAbove?: number;
   minOrder?: number;
   location?: DeliveryLocation;
+  pricing?: { freeKm: number; perKm: number; gstPercent: number; freeAbove: number; storeName: string };
 };
 
 export type RecentPin = {

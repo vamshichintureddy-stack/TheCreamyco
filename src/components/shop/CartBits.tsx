@@ -32,13 +32,22 @@ export function FreeDeliveryBar({ subtotal }: { subtotal: number }) {
   if (!r?.serviceable) return null;
   const fee = r.fee ?? 0;
   const free = r.freeAbove ?? 0;
+  const p = r.pricing;
+  const km = r.location?.distanceKm;
   if (!fee)
     return (
       <p className="flex items-center gap-2 rounded-2xl bg-leaf/10 px-4 py-3 text-[13.5px] font-semibold text-leaf">
         <Check size={16} /> Free delivery to {r.location?.area || r.zone?.name || "your area"}
+        {p && typeof km === "number" && <span className="font-normal text-leaf/80">· {km} km, within our free {p.freeKm} km</span>}
       </p>
     );
-  if (!free) return <p className="flex items-center gap-2 rounded-2xl bg-ink/[0.04] px-4 py-3 text-[13.5px] text-ink/70"><Truck size={16} className="text-toffee" /> Delivery {inr(fee)} to {r.location?.area || "your area"}</p>;
+  if (!free)
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 rounded-2xl bg-ink/[0.04] px-4 py-3 text-[13.5px] text-ink/70">
+        <Truck size={16} className="text-toffee" /> Delivery {inr(fee)}{p?.gstPercent ? ` + ${p.gstPercent}% GST` : ""} to {r.location?.area || "your area"}
+        {p && typeof km === "number" && <span className="text-[12.5px] text-ink/50">· {km} km away, first {p.freeKm} km free, then ₹{p.perKm}/km</span>}
+      </p>
+    );
   const left = Math.max(0, free - subtotal);
   const pct = Math.min(100, (subtotal / free) * 100);
   return (

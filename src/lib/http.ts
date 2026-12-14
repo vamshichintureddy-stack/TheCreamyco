@@ -56,13 +56,20 @@ export async function audit(actor: SessionUser, action: string, entity: string, 
       entity,
       entityId,
       meta,
-      ip: req?.headers.get("x-forwarded-for")?.split(",")[0] ?? undefined,
+      ip: req ? clientIp(req) : undefined,
     });
   } catch (e) {
     console.error("[audit]", e);
   }
 }
 
+/** Client IP for rate limits and audit logs. Prefers headers the hosting platform sets itself. */
 export function clientIp(req: Request) {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const h = req.headers;
+  const ip =
+    h.get("x-vercel-forwarded-for")?.split(",")[0] ||
+    h.get("x-real-ip") ||
+    // Rightmost entry is the one added by the nearest proxy; the leftmost can be forged by the client.
+    h.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean).pop();
+  return ip?.trim().slice(0, 64) || "local";
 }

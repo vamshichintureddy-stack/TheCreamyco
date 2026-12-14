@@ -3,9 +3,14 @@ import { connectDB } from "./db";
 import { Notification, Order, Product, StockAlert } from "./models";
 import { getSettings } from "./settings";
 import { SITE, inr } from "./site";
+import { deliveryBillLines, type BillSource } from "./delivery-fee";
 import { orderAccessKey } from "./orders";
 
 type Doc = InstanceType<typeof Notification>;
+
+/** Escapes text typed by customers before it is placed inside an HTML email. */
+export const escHtml = (s: unknown) =>
+  String(s ?? "").replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 const waParam = (s: unknown) =>
   String(s ?? "-").replace(/[\n\t]+/g, " ").replace(/ {4,}/g, "   ").slice(0, 900) || "-";
@@ -118,6 +123,9 @@ type OrderLike = {
   subtotal?: number | null;
   discount?: number | null;
   deliveryFee?: number | null;
+  handlingFee?: number | null;
+  deliveryGst?: number | null;
+  charges?: BillSource["charges"];
   total?: number | null;
   razorpayPaymentId?: string | null;
   paymentMethod?: string | null;
@@ -144,7 +152,9 @@ function itemsTable(o: OrderLike) {
   return `<table width="100%" style="font-size:14px;border-collapse:collapse">${rows}
   <tr><td style="border-top:1px solid #eee;padding-top:8px">Subtotal</td><td align="right" style="border-top:1px solid #eee;padding-top:8px">${inr(o.subtotal ?? 0)}</td></tr>
   ${o.discount ? `<tr><td>Discount</td><td align="right">− ${inr(o.discount)}</td></tr>` : ""}
-  <tr><td>Delivery</td><td align="right">${inr(o.deliveryFee ?? 0)}</td></tr>
+  ${deliveryBillLines(o)
+    .map((l) => `<tr><td>${l.label}${l.note ? `<br><span style="color:#8A5A3B;font-size:12px">${l.note}</span>` : ""}</td><td align="right">${l.free ? "Free" : inr(l.amount)}</td></tr>`)
+    .join("")}
   <tr><td><b>Total paid</b></td><td align="right"><b>${inr(o.total ?? 0)}</b></td></tr></table>`;
 }
 
@@ -161,7 +171,7 @@ export async function notifyPaidOrder(o: OrderLike) {
     o.customer?.mobile ?? "",
     itemsText(o),
     inr(o.subtotal ?? 0),
-    inr(o.deliveryFee ?? 0),
+    inr((o.deliveryFee ?? 0) + (o.handlingFee ?? 0) + (o.deliveryGst ?? 0)),
     inr(o.total ?? 0),
     payRef,
     addrText(o),
@@ -179,7 +189,7 @@ export async function notifyPaidOrder(o: OrderLike) {
         `${cod ? "New cash-on-delivery order" : "New paid order"} ${o.orderNo} — ${inr(o.total ?? 0)}`,
         emailLayout(
           cod ? "THE CREAMY CO — NEW CASH ON DELIVERY ORDER" : "THE CREAMY CO — NEW PAID ORDER",
-          `<p><b>Order:</b> ${o.orderNo}<br/><b>Customer:</b> ${o.customer?.name} · ${o.customer?.mobile}<br/><b>Payment:</b> ${payRef}<br/><b>Address:</b> ${addrText(o)}<br/><b>Estimate:</b> ${o.zone?.etaLabel}<br/><b>Time:</b> ${when(o.paidAt ?? o.createdAt)}</p>${itemsTable(o)}`
+          `<p><b>Order:</b> ${o.orderNo}<br/><b>Customer:</b> ${escHtml(o.customer?.name)} · ${escHtml(o.customer?.mobile)}<br/><b>Payment:</b> ${payRef}<br/><b>Address:</b> ${escHtml(addrText(o))}<br/><b>Estimate:</b> ${o.zone?.etaLabel}<br/><b>Time:</b> ${when(o.paidAt ?? o.createdAt)}</p>${itemsTable(o)}`
         ),
         o._id
       )
@@ -191,7 +201,7 @@ export async function notifyPaidOrder(o: OrderLike) {
         `Order confirmed — ${o.orderNo}`,
         emailLayout(
           "Thank you — your order is confirmed.",
-          `<p>Hi ${o.customer.name}, ${cod ? `please keep <b>${inr(o.total ?? 0)}</b> ready to pay in cash when your order arrives` : `we've received your payment (ref ${o.razorpayPaymentId})`}. Estimated delivery: <b>${o.zone?.etaLabel}</b>.</p>${itemsTable(o)}
+          `<p>Hi ${escHtml(o.customer.name)}, ${cod ? `please keep <b>${inr(o.total ?? 0)}</b> ready to pay in cash when your order arrives` : `we've received your payment (ref ${o.razorpayPaymentId})`}. Estimated delivery: <b>${o.zone?.etaLabel}</b>.</p>${itemsTable(o)}
            <p style="margin-top:24px">${cod ? "" : `<a href="${SITE.url}/orders/${o._id}/invoice?k=${orderAccessKey(String(o._id))}" style="background:#3B0C6B;color:#F4ECDD;padding:12px 20px;border-radius:999px;text-decoration:none;margin-right:8px">Download your invoice</a>`}
            <a href="${SITE.url}/orders/${o._id}?k=${orderAccessKey(String(o._id))}" style="color:#3B0C6B;padding:12px 4px;text-decoration:underline">Track your order</a></p>`
         ),
@@ -216,7 +226,7 @@ export async function notifyStatus(orderId: string) {
       queueEmail(
         o.customer.email,
         `${o.status} — order ${o.orderNo}`,
-        emailLayout(`Your order is now: ${o.status}`, `<p>Hi ${o.customer.name}, here's an update on order <b>${o.orderNo}</b>.</p>
+        emailLayout(`Your order is now: ${o.status}`, `<p>Hi ${escHtml(o.customer.name)}, here's an update on order <b>${o.orderNo}</b>.</p>
         <p><a href="${SITE.url}/account/orders/${o._id}">View order status</a></p>`),
         o._id
       )

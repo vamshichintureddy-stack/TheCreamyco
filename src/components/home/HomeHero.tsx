@@ -49,7 +49,7 @@ export function HomeHero({ products }: { products: ProductDTO[] }) {
         <div className="relative z-10 order-2 lg:order-1">
           <p className="eyebrow !text-toffee">Est. Kukatpally, Hyderabad</p>
           <h1 className="mt-5 text-[clamp(2.6rem,5.4vw,5rem)] font-[440] leading-[1.02] tracking-[-0.03em]">
-            Small-batch ice cream,{" "}
+            Handcrafted ice cream,{" "}
             <em className="font-[380] text-toffee" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>
               heaped high.
             </em>

@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import type { OrderDoc } from "./OrderView";
 import type { PublicSettings } from "@/lib/settings";
 import { inr } from "@/lib/site";
+import { deliveryBillLines } from "@/lib/delivery-fee";
 import { PrintButton } from "./account/PrintButton";
 
 /* Brand files: drop a new file into public/images/brand and the invoice picks it up. */
@@ -32,6 +33,7 @@ const amountInWords = (x: number) => {
   return `Rupees ${words(r)}${p ? ` and ${two(p)} Paise` : ""} only`;
 };
 
+const inr2 = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
 const date = (d: string) => new Date(d).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" });
 const time = (d: string) => new Date(d).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
 
@@ -164,14 +166,26 @@ export function InvoiceDoc({ o, s, backHref }: { o: OrderDoc; s: PublicSettings;
               <dl className="space-y-1.5 text-[13px]">
                 <div className="flex justify-between"><dt className="text-ink/65">Subtotal</dt><dd className="tabular-nums">{inr(o.subtotal)}</dd></div>
                 {!!o.discount && <div className="flex justify-between"><dt className="text-ink/65">Discount{o.couponCode ? ` (${o.couponCode})` : ""}</dt><dd className="tabular-nums">− {inr(o.discount)}</dd></div>}
-                <div className="flex justify-between"><dt className="text-ink/65">Delivery</dt><dd className="tabular-nums">{o.deliveryFee ? inr(o.deliveryFee) : "Free"}</dd></div>
                 {!!o.tax && taxInvoice && halfRate > 0 ? (
                   <>
-                    <div className="flex justify-between text-[12px] text-ink/55"><dt>CGST {halfRate}% (incl.)</dt><dd className="tabular-nums">{inr(o.tax / 2)}</dd></div>
-                    <div className="flex justify-between text-[12px] text-ink/55"><dt>SGST {halfRate}% (incl.)</dt><dd className="tabular-nums">{inr(o.tax / 2)}</dd></div>
+                    <div className="flex justify-between text-[12px] text-ink/55"><dt>CGST {halfRate}% on items (incl.)</dt><dd className="tabular-nums">{inr(o.tax / 2)}</dd></div>
+                    <div className="flex justify-between text-[12px] text-ink/55"><dt>SGST {halfRate}% on items (incl.)</dt><dd className="tabular-nums">{inr(o.tax / 2)}</dd></div>
                   </>
                 ) : (
-                  !!o.tax && <div className="flex justify-between text-[12px] text-ink/55"><dt>Taxes included</dt><dd className="tabular-nums">{inr(o.tax)}</dd></div>
+                  !!o.tax && <div className="flex justify-between text-[12px] text-ink/55"><dt>Taxes included in items</dt><dd className="tabular-nums">{inr(o.tax)}</dd></div>
+                )}
+                {deliveryBillLines(o).map((l) =>
+                  l.key === "gst" && taxInvoice ? (
+                    <div key={l.key}>
+                      <div className="flex justify-between"><dt className="text-ink/65">CGST {(o.charges?.gstPercent ?? 0) / 2}% on delivery</dt><dd className="tabular-nums">{inr2(l.amount / 2)}</dd></div>
+                      <div className="flex justify-between"><dt className="text-ink/65">SGST {(o.charges?.gstPercent ?? 0) / 2}% on delivery</dt><dd className="tabular-nums">{inr2(l.amount / 2)}</dd></div>
+                    </div>
+                  ) : (
+                    <div key={l.key}>
+                      <div className="flex justify-between"><dt className="text-ink/65">{l.label}{l.key !== "gst" && taxInvoice ? " (SAC 996813)" : ""}</dt><dd className="tabular-nums">{l.free ? "Free" : inr(l.amount)}</dd></div>
+                      {l.note && <p className="text-[11px] text-ink/50">{l.note}</p>}
+                    </div>
+                  )
                 )}
                 <div className="mt-2 flex items-baseline justify-between rounded-lg bg-ink px-3.5 py-2.5 text-butter">
                   <dt className="text-[12px] font-bold uppercase tracking-[0.16em]">Total paid</dt>

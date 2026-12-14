@@ -6,6 +6,7 @@ import { Reveal } from "@/components/Reveal";
 import { BOX_4L, TUB_1L } from "@/lib/cup-photos";
 import { flavourTheme } from "@/lib/flavour-theme";
 import { SITE } from "@/lib/site";
+import { COMPLIANCE } from "@/lib/compliance";
 
 export const metadata: Metadata = {
   title: "About Us",
@@ -281,6 +282,51 @@ export default function About() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      {/* ---------- licensed & registered ---------- */}
+      <section id="licences" className="scroll-mt-24 pb-20 md:pb-28">
+        <div className="container-x">
+          <div className="max-w-2xl">
+            <p className="eyebrow !text-toffee">Licensed &amp; registered</p>
+            <h2 className="mt-4 text-[clamp(2rem,3.8vw,3.25rem)] font-[440] leading-[1.06] tracking-[-0.025em]">
+              Made in a registered kitchen, billed with GST.
+            </h2>
+            <p className="mt-5 max-w-xl text-[15.5px] leading-relaxed text-ink/65">
+              Our kitchen in Kukatpally is registered with the Food Safety and Standards Authority of India, and THE CREAMY CO is a
+              GST-registered business in Telangana. Both numbers are printed on every invoice.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-6 md:grid-cols-2">
+            <div className="flex flex-col rounded-[24px] border border-ink/12 bg-surface p-7 shadow-[0_20px_45px_-32px_rgba(42,30,23,0.5)] sm:p-9">
+              <div className="flex items-center justify-between gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/fssai-logo.png" alt="FSSAI, Food Safety and Standards Authority of India" width={300} height={148} className="h-14 w-auto sm:h-16" />
+                <span className="rounded-full bg-[#e7f3e4] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#2f6b2a]">Active</span>
+              </div>
+              <p className="mt-7 text-[12px] font-semibold uppercase tracking-[0.16em] text-ink/55">FSSAI food licence no.</p>
+              <p className="mt-1 font-mono text-[clamp(1.4rem,2.6vw,1.9rem)] font-semibold tracking-[0.06em] text-ink">{COMPLIANCE.fssai}</p>
+              <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-ink/10 pt-5 text-[14px]">
+                <div><dt className="text-ink/50">Business</dt><dd className="font-semibold">{COMPLIANCE.tradeName}</dd></div>
+                <div><dt className="text-ink/50">Valid till</dt><dd className="font-semibold">{COMPLIANCE.fssaiValidTill}</dd></div>
+                <div className="col-span-2"><dt className="text-ink/50">Premises</dt><dd className="font-semibold">Mythri Nagar, Kukatpally, Hyderabad 500072</dd></div>
+              </dl>
+            </div>
+            <div className="flex flex-col rounded-[24px] border border-ink/12 bg-surface p-7 shadow-[0_20px_45px_-32px_rgba(42,30,23,0.5)] sm:p-9">
+              <div className="flex items-center justify-between gap-4">
+                <p className="flex h-14 items-center font-sans text-[28px] font-extrabold tracking-tight text-ink sm:h-16">GST</p>
+                <span className="rounded-full bg-[#e7f3e4] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#2f6b2a]">Active</span>
+              </div>
+              <p className="mt-7 text-[12px] font-semibold uppercase tracking-[0.16em] text-ink/55">GSTIN</p>
+              <p className="mt-1 font-mono text-[clamp(1.4rem,2.6vw,1.9rem)] font-semibold tracking-[0.06em] text-ink">{COMPLIANCE.gst}</p>
+              <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-ink/10 pt-5 text-[14px]">
+                <div><dt className="text-ink/50">Trade name</dt><dd className="font-semibold">{COMPLIANCE.tradeName}</dd></div>
+                <div><dt className="text-ink/50">Registered since</dt><dd className="font-semibold">{COMPLIANCE.gstSince}</dd></div>
+                <div className="col-span-2"><dt className="text-ink/50">State</dt><dd className="font-semibold">Telangana · Regular taxpayer</dd></div>
+              </dl>
+            </div>
+          </div>
         </div>
       </section>
 

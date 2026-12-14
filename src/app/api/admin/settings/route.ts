@@ -4,8 +4,30 @@ import { getSettings } from "@/lib/settings";
 import { razorpayStatus } from "@/lib/razorpay";
 import { z } from "zod";
 
-const o = z.string().trim().optional();
+const o = z.string().trim().max(500).optional();
+// Map and social links are shown as clickable links on the public site, so only http(s) is accepted.
+const link = z
+  .string()
+  .trim()
+  .max(500)
+  .transform((v) => (v && !/^[a-z][a-z0-9+.-]*:/i.test(v) ? `https://${v}` : v))
+  .refine((v) => v === "" || /^https?:\/\/[^\s]+$/i.test(v), "Links must start with https://")
+  .optional();
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
+const num = (min: number, max: number) => z.coerce.number().min(min).max(max);
+const pricing = z.object({
+  enabled: z.boolean(),
+  storeName: z.string().trim().min(1).max(80),
+  storeLat: num(-90, 90),
+  storeLng: num(-180, 180),
+  freeKm: num(0, 500),
+  perKm: num(0, 1000),
+  maxFee: num(0, 100000),
+  freeAbove: num(0, 1000000),
+  handlingFee: num(0, 10000),
+  handlingLabel: z.string().trim().max(60),
+  gstPercent: num(0, 40),
+});
 
 export const GET = handle(async () => {
   await requireAdmin("dashboard");
@@ -31,9 +53,9 @@ export const PUT = handle(async (req: Request) => {
   const d = await body(
     req,
     z.object({
-      company: z.object({ name: o, phone: o, phone2: o, email: o, whatsapp: o, address: o, companyMap: o, storeMap: o }).optional(),
-      social: z.object({ instagram: o, facebook: o, youtube: o }).optional(),
-      delivery: z.object({ paused: z.boolean(), acceptingOrders: z.boolean(), openTime: hhmm, closeTime: hhmm, restrictionMessage: o }).optional(),
+      company: z.object({ name: o, phone: o, phone2: o, email: o, whatsapp: o, address: o, companyMap: link, storeMap: link }).optional(),
+      social: z.object({ instagram: link, facebook: link, youtube: link }).optional(),
+      delivery: z.object({ paused: z.boolean(), acceptingOrders: z.boolean(), openTime: hhmm, closeTime: hhmm, restrictionMessage: o, pricing: pricing.optional() }).optional(),
       taxPercent: z.coerce.number().min(0).max(40).optional(),
       seo: z.object({ title: o, description: o }).optional(),
       notify: z.object({ adminWhatsapp: z.boolean(), adminEmail: z.boolean(), customerWhatsapp: z.boolean(), customerEmail: z.boolean() }).optional(),

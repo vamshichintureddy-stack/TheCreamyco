@@ -1,6 +1,7 @@
 import { connectDB } from "@/lib/db";
 import { Address, Order, Payment } from "@/lib/models";
 import { quote } from "@/lib/pricing";
+import { getSettings } from "@/lib/settings";
 import { handle, ok, body, HttpError, clientIp } from "@/lib/http";
 import { checkoutSchema } from "@/lib/validators";
 import { getSessionUser } from "@/lib/auth";
@@ -17,11 +18,24 @@ export const POST = handle(async (req: Request) => {
   await connectDB();
   const user = await getSessionUser();
 
+  // Cash on delivery holds stock with no payment, so cap how many open COD orders one phone number can have.
+  if (isCod) {
+    rateLimit(`co-cod:${d.customer.mobile}`, 5, 60 * 60_000);
+    const open = await Order.countDocuments({
+      paymentMethod: "cod",
+      paymentStatus: "cod_pending",
+      status: { $nin: ["Delivered", "Cancelled"] },
+      $or: [{ "customer.mobile": d.customer.mobile }, ...(user ? [{ user: user.id }] : [])],
+    });
+    if (open >= 3) throw new HttpError(429, "You already have 3 cash-on-delivery orders on the way. Please pay online, or call us to place a bigger order.");
+  }
+
   // 1–4: validate products, stock, delivery and compute the amount on the server.
   const q = await quote(d.items, d.address.pincode, d.couponCode || undefined, true, d.address.lat, d.address.lng);
   if (!q.delivery || !q.delivery.serviceable) throw new HttpError(400, q.delivery?.message || "Delivery is not available for this address.", { delivery: q.delivery });
 
   const loc = q.delivery.location;
+  const store = (await getSettings()).delivery.pricing;
   const mapsTarget =
     typeof d.address.lat === "number" && typeof d.address.lng === "number"
       ? `${d.address.lat},${d.address.lng}`
@@ -39,14 +53,26 @@ export const POST = handle(async (req: Request) => {
     discount: q.discount,
     couponCode: q.couponCode,
     deliveryFee: q.deliveryFee,
+    handlingFee: q.handlingFee,
+    deliveryGst: q.deliveryGst,
+    charges: q.charges && {
+      distanceKm: q.charges.distanceKm,
+      freeKm: q.charges.freeKm,
+      chargeableKm: q.charges.chargeableKm,
+      perKm: q.charges.perKm,
+      handlingLabel: q.charges.handlingLabel,
+      gstPercent: q.charges.gstPercent,
+      waived: q.charges.waived,
+      capped: q.charges.capped,
+    },
     tax: q.tax,
     total: q.total,
     zone: q.delivery.zone,
     deliveryLocation: {
       originHub: loc.originHub,
       originPincode: loc.originPincode,
-      originLat: 17.5476,
-      originLng: 78.4267,
+      originLat: store.storeLat,
+      originLng: store.storeLng,
       region: loc.region,
       area: loc.area,
       district: loc.district,
@@ -56,7 +82,7 @@ export const POST = handle(async (req: Request) => {
       tierLabel: loc.tierLabel,
       aiAnalysis: loc.aiSummary,
       locationSource: loc.locationSource,
-      mapsUrl: `https://www.google.com/maps/dir/17.5476,78.4267/${mapsTarget}`,
+      mapsUrl: `https://www.google.com/maps/dir/${store.storeLat},${store.storeLng}/${mapsTarget}`,
     },
     whatsappOptIn: d.whatsappOptIn,
     paymentMethod: isCod ? "cod" : "online",

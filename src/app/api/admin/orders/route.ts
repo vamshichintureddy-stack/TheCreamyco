@@ -15,7 +15,10 @@ export const GET = handle(async (req: Request) => {
   const stage = u.searchParams.get("stage");
   if (stage === "new") { f.status = { $in: ["Order Placed", "Payment Confirmed"] }; f.paymentStatus = { $in: ["paid", "cod_pending"] }; }
   if (stage === "active") f.status = { $in: ["Order Accepted", "Preparing", "Ready for Dispatch", "Out for Delivery"] };
-  if (q) f.$or = [{ orderNo: { $regex: q, $options: "i" } }, { "customer.mobile": q }, { "customer.name": { $regex: q, $options: "i" } }];
+  if (q) {
+    const rx = q.slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    f.$or = [{ orderNo: { $regex: rx, $options: "i" } }, { "customer.mobile": q }, { "customer.name": { $regex: rx, $options: "i" } }];
+  }
   const from = u.searchParams.get("from");
   const to = u.searchParams.get("to");
   if (from || to) f.createdAt = { ...(from ? { $gte: new Date(from) } : {}), ...(to ? { $lte: new Date(to + "T23:59:59") } : {}) };

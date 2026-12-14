@@ -196,8 +196,20 @@ const OrderSchema = new Schema(
     subtotal: Number,
     discount: { type: Number, default: 0 },
     couponCode: String,
-    deliveryFee: Number,
-    tax: { type: Number, default: 0 },
+    deliveryFee: Number, // before GST
+    handlingFee: { type: Number, default: 0 },
+    deliveryGst: { type: Number, default: 0 }, // GST on delivery + handling, charged on top
+    charges: {
+      distanceKm: Number,
+      freeKm: Number,
+      chargeableKm: Number,
+      perKm: Number,
+      handlingLabel: String,
+      gstPercent: Number,
+      waived: Boolean,
+      capped: Boolean,
+    },
+    tax: { type: Number, default: 0 }, // GST included in item prices
     total: Number,
     currency: { type: String, default: "INR" },
     zone: { code: String, name: String, etaLabel: String },
@@ -353,6 +365,19 @@ const AdminSettingsSchema = new Schema(
       openTime: { type: String, default: "10:00" },
       closeTime: { type: String, default: "22:00" },
       restrictionMessage: String,
+      pricing: {
+        enabled: Boolean,
+        storeName: String,
+        storeLat: Number,
+        storeLng: Number,
+        freeKm: Number,
+        perKm: Number,
+        maxFee: Number,
+        freeAbove: Number,
+        handlingFee: Number,
+        handlingLabel: String,
+        gstPercent: Number,
+      },
     },
     taxPercent: { type: Number, default: 0 }, // prices are tax-inclusive; set when GST is configured
     seo: { title: String, description: String },

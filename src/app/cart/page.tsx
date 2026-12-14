@@ -9,8 +9,10 @@ import { inr } from "@/lib/site";
 import { PincodeCheck } from "@/components/shop/PincodeCheck";
 import { ItemThumb } from "@/components/shop/ItemThumb";
 import { QtyStepper, FreeDeliveryBar, Suggestions } from "@/components/shop/CartBits";
+import { DeliveryBillRows } from "@/components/shop/DeliveryBillRows";
+import type { BillSource } from "@/lib/delivery-fee";
 
-type Quote = { subtotal: number; discount: number; deliveryFee: number; total: number; couponCode?: string; minOrderWarning?: string; delivery?: { serviceable: boolean } | null };
+type Quote = BillSource & { subtotal: number; discount: number; deliveryFee: number; total: number; couponCode?: string; minOrderWarning?: string; delivery?: { serviceable: boolean } | null };
 
 
 export default function CartPage() {
@@ -160,7 +162,11 @@ export default function CartPage() {
                 <dl className="mt-4 space-y-2.5 text-[14px]">
                   <div className="flex justify-between"><dt className="text-ink/65">Item total</dt><dd className="tabular-nums">{inr(quote?.subtotal ?? sub)}</dd></div>
                   {!!quote?.discount && <div className="flex justify-between text-leaf"><dt>Coupon discount</dt><dd className="tabular-nums">− {inr(quote.discount)}</dd></div>}
-                  <div className="flex justify-between"><dt className="text-ink/65">Delivery fee</dt><dd className={clsx(deliveryLabel === "Free" && "font-semibold text-leaf")}>{deliveryLabel ?? <span className="text-ink/45">Add your PIN code</span>}</dd></div>
+                  {!blocked && hasLocation && quote?.delivery?.serviceable ? (
+                    <DeliveryBillRows o={quote} />
+                  ) : (
+                    <div className="flex justify-between"><dt className="text-ink/65">Delivery fee</dt><dd className={clsx(deliveryLabel === "Free" && "font-semibold text-leaf")}>{deliveryLabel ?? <span className="text-ink/45">Add your PIN code</span>}</dd></div>
+                  )}
                   <div className="flex items-baseline justify-between border-t border-ink/10 pt-3.5">
                     <dt className="font-bold">To pay</dt>
                     <dd className="flex items-center gap-2 text-[20px] font-bold tabular-nums">{loading && <Loader2 size={14} className="animate-spin text-ink/40" />}{inr(total)}</dd>

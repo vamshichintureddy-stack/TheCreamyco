@@ -20,10 +20,19 @@ export const POST = handle(async (req: Request) => {
   if (!verifyCheckoutSignature(d.razorpay_order_id, d.razorpay_payment_id, d.razorpay_signature))
     throw new HttpError(400, "Payment signature could not be verified.");
   await connectDB();
-  const p = await rzp().payments.fetch(d.razorpay_payment_id);
+  let p = await rzp().payments.fetch(d.razorpay_payment_id);
   if (p.order_id !== d.razorpay_order_id) throw new HttpError(400, "Payment does not belong to this order.");
+  if (p.status === "authorized") {
+    // If automatic capture is off in the Razorpay dashboard, an authorized payment is refunded after a few days.
+    // Capture it here (markOrderPaid still checks the amount against the order); if Razorpay already captured it, re-read it.
+    try {
+      p = await rzp().payments.capture(p.id, Number(p.amount), String(p.currency || "INR"));
+    } catch {
+      p = await rzp().payments.fetch(d.razorpay_payment_id);
+    }
+  }
   if (p.status !== "captured") {
-    // Authorized but not yet captured (auto-capture pending) — the webhook will finalise it.
+    // Still not captured: the webhook (payment.captured / order.paid) will finalise it.
     return ok({ ok: true, state: "pending" });
   }
   const r = await markOrderPaid({

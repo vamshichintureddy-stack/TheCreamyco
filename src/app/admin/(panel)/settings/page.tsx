@@ -41,6 +41,7 @@ export default function Settings() {
           <div className="grid gap-3 rounded-2xl bg-card p-6">
             <h2 className="font-serif text-2xl">Tax</h2>
             <div><label className="label">GST % included in prices (0 until GST is configured)</label><input type="number" className="field" value={s.taxPercent} onChange={(e) => setS({ ...s, taxPercent: Number(e.target.value) })} /></div>
+            <p className="text-xs text-navy/50">GST on delivery charges is set under Delivery → Delivery charges.</p>
           </div>
           <div className="rounded-2xl bg-card p-6">
             <h2 className="font-serif text-2xl">Integrations</h2>

@@ -130,7 +130,7 @@ export function PincodeCheck({ compact = false, onResult }: { compact?: boolean;
               <p className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-ink/55">
                 <span className="inline-flex items-center gap-1"><Clock size={12} /> {res.zone?.etaLabel || res.location?.etaLabel}</span>
                 <span aria-hidden>·</span>
-                <span>{res.fee ? `${inr(res.fee)} delivery${res.freeAbove ? `, free above ${inr(res.freeAbove)}` : ""}` : "Free delivery"}</span>
+                <span>{res.fee ? `${inr(res.fee)} delivery${res.pricing?.gstPercent ? ` + ${res.pricing.gstPercent}% GST` : ""}${res.freeAbove ? `, free above ${inr(res.freeAbove)}` : ""}` : "Free delivery"}</span>
               </p>
             )}
           </div>

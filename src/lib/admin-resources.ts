@@ -6,6 +6,12 @@ const str = z.string().trim();
 const optStr = z.string().trim().optional().or(z.literal("")).transform((v) => v || undefined);
 const num = z.coerce.number();
 const date = z.union([z.coerce.date(), z.literal(""), z.null()]).optional().transform((v) => (v ? v : undefined));
+const httpUrl = z.string().trim().url().refine((v) => /^https?:\/\//i.test(v), "Use a link that starts with https://");
+// Optional media link: an https:// URL or a path on this site such as /images/x.jpg.
+const optUrl = z
+  .union([httpUrl, z.string().trim().regex(/^\/(?!\/)[^\s]*$/, "Use an https:// link"), z.literal("")])
+  .optional()
+  .transform((v) => v || undefined);
 const slug = str.toLowerCase().regex(/^[a-z0-9-]+$/, "Slug may use lowercase letters, numbers and hyphens");
 
 const variant = z.object({
@@ -36,7 +42,7 @@ export const RESOURCES: Record<string, Resource> = {
       category: optStr,
       shortDescription: optStr,
       description: optStr,
-      images: z.array(z.string().url()).default([]),
+      images: z.array(httpUrl).default([]),
       accent: optStr,
       variants: z.array(variant).min(1, "Add at least one size/variant"),
       ingredients: optStr,
@@ -52,7 +58,7 @@ export const RESOURCES: Record<string, Resource> = {
     model: Category,
     module: "products",
     sort: { order: 1 },
-    schema: z.object({ name: str.min(2), slug, description: optStr, image: optStr, order: num.default(0), active: z.boolean().default(true) }),
+    schema: z.object({ name: str.min(2), slug, description: optStr, image: optUrl, order: num.default(0), active: z.boolean().default(true) }),
   },
   zones: {
     model: DeliveryZone,
@@ -113,8 +119,8 @@ export const RESOURCES: Record<string, Resource> = {
       venue: optStr,
       location: optStr,
       description: optStr,
-      images: z.array(z.string().url()).default([]),
-      video: optStr,
+      images: z.array(httpUrl).default([]),
+      video: optUrl,
       showInServed: z.boolean().default(false),
       published: z.boolean().default(false),
     }),
@@ -122,7 +128,7 @@ export const RESOURCES: Record<string, Resource> = {
   catalogues: {
     model: Catalogue,
     module: "content",
-    schema: z.object({ title: str.min(2), kind: z.enum(["product", "wholesale", "pricelist", "other"]), url: z.string().url(), published: z.boolean().default(false) }),
+    schema: z.object({ title: str.min(2), kind: z.enum(["product", "wholesale", "pricelist", "other"]), url: httpUrl, published: z.boolean().default(false) }),
   },
   enquiries: {
     model: Enquiry,

@@ -4,7 +4,7 @@ import { body, handle, ok, HttpError, clientIp } from "@/lib/http";
 import { registerSchema } from "@/lib/validators";
 import { createSession, hashPassword, randomToken, sha256 } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
-import { queueEmail, emailLayout } from "@/lib/notify";
+import { queueEmail, emailLayout, escHtml } from "@/lib/notify";
 import { SITE } from "@/lib/site";
 
 export const POST = handle(async (req: Request) => {
@@ -26,7 +26,7 @@ export const POST = handle(async (req: Request) => {
   const n = await queueEmail(
     d.email,
     "Verify your email — THE CREAMY CO",
-    emailLayout("Welcome to THE CREAMY CO", `<p>Hi ${d.name}, please confirm your email address.</p><p><a href="${link}" style="background:#17213D;color:#F6F0E5;padding:12px 20px;border-radius:999px;text-decoration:none">Verify email</a></p><p style="font-size:12px">This link expires in 24 hours.</p>`)
+    emailLayout("Welcome to THE CREAMY CO", `<p>Hi ${escHtml(d.name)}, please confirm your email address.</p><p><a href="${link}" style="background:#17213D;color:#F6F0E5;padding:12px 20px;border-radius:999px;text-decoration:none">Verify email</a></p><p style="font-size:12px">This link expires in 24 hours.</p>`)
   );
   await createSession(user);
   return ok({ ok: true, verificationEmail: n.status }, 201);

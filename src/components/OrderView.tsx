@@ -4,6 +4,8 @@ import { OrderTracker } from "./OrderTracker";
 import { CancelOrder } from "./account/CancelOrder";
 import { ItemThumb } from "./shop/ItemThumb";
 import { inr } from "@/lib/site";
+import { DeliveryBillRows } from "./shop/DeliveryBillRows";
+import type { BillSource } from "@/lib/delivery-fee";
 import { CUSTOMER_CANCELLABLE } from "@/lib/orders";
 
 export type OrderDoc = {
@@ -11,7 +13,7 @@ export type OrderDoc = {
   customer: { name: string; email: string; mobile: string };
   address: Record<string, string | number | undefined>; instructions?: string;
   items: { name: string; variantLabel: string; qty: number; price: number; lineTotal: number }[];
-  subtotal: number; discount: number; couponCode?: string; deliveryFee: number; tax: number; total: number;
+  subtotal: number; discount: number; couponCode?: string; deliveryFee: number; handlingFee?: number; deliveryGst?: number; charges?: BillSource["charges"]; tax: number; total: number;
   zone?: { name: string; etaLabel: string };
   deliveryLocation?: {
     originHub?: string;
@@ -151,8 +153,8 @@ export function OrderView({ o, owner, invoiceHref }: { o: OrderDoc; owner: boole
           <dl className="ml-auto mt-5 max-w-sm space-y-2 text-[14.5px]">
             <div className="flex justify-between"><dt className="text-ink/65">Subtotal</dt><dd className="tabular-nums">{inr(o.subtotal)}</dd></div>
             {!!o.discount && <div className="flex justify-between text-leaf"><dt>Discount {o.couponCode && `(${o.couponCode})`}</dt><dd className="tabular-nums">− {inr(o.discount)}</dd></div>}
-            <div className="flex justify-between"><dt className="text-ink/65">Delivery</dt><dd className="tabular-nums">{o.deliveryFee ? inr(o.deliveryFee) : "Free"}</dd></div>
-            {!!o.tax && <div className="flex justify-between text-[12.5px] text-ink/50"><dt>Includes taxes</dt><dd className="tabular-nums">{inr(o.tax)}</dd></div>}
+            <DeliveryBillRows o={o} />
+            {!!o.tax && <div className="flex justify-between text-[12.5px] text-ink/50"><dt>GST included in item prices</dt><dd className="tabular-nums">{inr(o.tax)}</dd></div>}
             <div className="flex items-baseline justify-between border-t border-dashed border-ink/25 pt-3">
               <dt className="font-semibold">{paid ? "Total paid" : "Total"}</dt>
               <dd className="font-serif text-[28px] font-[460] tabular-nums">{inr(o.total)}</dd>
@@ -180,7 +182,7 @@ export function OrderView({ o, owner, invoiceHref }: { o: OrderDoc; owner: boole
             {a.landmark && <p className="text-ink/50">Landmark: {a.landmark}</p>}
             {o.deliveryLocation && typeof o.deliveryLocation.distanceKm === "number" && (
               <p className="mt-3 rounded-xl bg-butter/70 p-3 text-[12.5px] text-ink/70">
-                From our {o.deliveryLocation.originHub || "Bahadurpally"} hub · {o.deliveryLocation.distanceKm} km · {o.deliveryLocation.etaLabel}
+                From our {o.deliveryLocation.originHub || "Bahadurpally"} store · {o.deliveryLocation.distanceKm} km · {o.deliveryLocation.etaLabel}
               </p>
             )}
             {a.lat && (

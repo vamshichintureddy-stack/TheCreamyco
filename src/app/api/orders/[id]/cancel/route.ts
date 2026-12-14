@@ -21,11 +21,24 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: str
   const now = new Date();
   o.cancelReason = reason;
   if (o.paymentStatus === "paid" && o.razorpayPaymentId) {
-    const refund = await rzp().payments.refund(o.razorpayPaymentId, { amount: Math.round((o.total ?? 0) * 100), notes: { orderNo: o.orderNo, reason: reason || "customer cancellation" } });
+    const claimed = await Order.updateOne(
+      { _id: o._id, paymentStatus: "paid", status: { $in: CUSTOMER_CANCELLABLE as never[] } },
+      { paymentStatus: "refund_initiated" }
+    );
+    if (!claimed.modifiedCount) throw new HttpError(409, "This order is already being cancelled.");
+    let refund;
+    try {
+      refund = await rzp().payments.refund(o.razorpayPaymentId, { amount: Math.round((o.total ?? 0) * 100), notes: { orderNo: o.orderNo, reason: reason || "customer cancellation" } });
+    } catch (e) {
+      await Order.updateOne({ _id: o._id, paymentStatus: "refund_initiated" }, { paymentStatus: "paid" });
+      throw e;
+    }
     o.paymentStatus = "refund_initiated";
     o.status = "Refund Initiated";
     o.history.push({ status: "Cancelled", at: now, by: "customer", note: reason }, { status: "Refund Initiated", at: now, by: "system", note: refund.id });
   } else {
+    const claimed = await Order.updateOne({ _id: o._id, status: { $in: CUSTOMER_CANCELLABLE as never[] } }, { status: "Cancelled" });
+    if (!claimed.modifiedCount) throw new HttpError(409, "This order was just updated. Please refresh.");
     o.status = "Cancelled";
     o.history.push({ status: "Cancelled", at: now, by: "customer", note: reason });
   }

@@ -38,9 +38,16 @@ export async function POST(req: Request) {
         break;
       case "refund.processed": {
         const ref = evt.payload?.refund?.entity;
+        if (!ref?.payment_id) break;
+        const order = await Order.findOne({ razorpayPaymentId: ref.payment_id }).lean();
+        if (!order) break;
+        const refundedPaise = Number(pay?.amount_refunded ?? ref.amount ?? 0);
+        const full = refundedPaise >= Math.round((order.total ?? 0) * 100);
         const o = await Order.findOneAndUpdate(
-          { razorpayPaymentId: ref?.payment_id, paymentStatus: { $ne: "refunded" } },
-          { paymentStatus: "refunded", status: "Refunded", $push: { history: { status: "Refunded", at: new Date(), by: "webhook", note: ref?.id } } },
+          { _id: order._id, paymentStatus: { $ne: "refunded" } },
+          full
+            ? { paymentStatus: "refunded", status: "Refunded", $push: { history: { status: "Refunded", at: new Date(), by: "webhook", note: ref.id } } }
+            : { paymentStatus: "partially_refunded", $push: { history: { status: `Partial refund ₹${refundedPaise / 100}`, at: new Date(), by: "webhook", note: ref.id } } },
           { new: true }
         );
         if (o) notifyStatus(String(o._id));
