@@ -10,6 +10,8 @@ import { useCart, useLocation, type DeliveryInfo } from "@/lib/store";
 import { inr } from "@/lib/site";
 import { DeliveryBillRows } from "./DeliveryBillRows";
 import type { BillSource } from "@/lib/delivery-fee";
+import { openPayment } from "@/lib/pay-client";
+import { StudioTile } from "@/components/studio/Studio";
 
 type Addr = { _id?: string; label?: string; name: string; mobile: string; house: string; street: string; area: string; city: string; district: string; state: string; pincode: string; landmark?: string; lat?: number; lng?: number };
 type Delivery = DeliveryInfo;
@@ -17,21 +19,6 @@ type Quote = BillSource & { subtotal: number; discount: number; deliveryFee: num
 
 const STEPS = ["Details", "Address", "Review", "Payment"];
 const EMPTY: Addr = { name: "", mobile: "", house: "", street: "", area: "", city: "Hyderabad", district: "", state: "Telangana", pincode: "", landmark: "" };
-
-declare global {
-  interface Window { Razorpay?: new (o: Record<string, unknown>) => { open: () => void; on: (e: string, cb: (r: { error?: { description?: string; metadata?: { order_id?: string } } }) => void) => void } }
-}
-
-function loadRazorpay() {
-  return new Promise<boolean>((res) => {
-    if (window.Razorpay) return res(true);
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => res(true);
-    s.onerror = () => res(false);
-    document.body.appendChild(s);
-  });
-}
 
 export function Checkout({ user }: { user: { name: string; email: string; mobile: string } | null }) {
   const router = useRouter();
@@ -223,32 +210,11 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
         router.push(`/orders/${j.orderId}?k=${j.accessKey}`);
         return;
       }
-      if (!(await loadRazorpay())) throw new Error("Couldn't load the secure payment window. Check your connection and try again.");
-      const orderUrl = `/orders/${j.orderId}?k=${j.accessKey}`;
-      const rz = new window.Razorpay!({
-        key: j.razorpay.key,
-        amount: j.razorpay.amount,
-        currency: "INR",
-        order_id: j.razorpay.orderId,
-        name: "THE CREAMY CO",
-        image: `${window.location.origin}/brand/logo.png`,
-        description: `Order ${j.orderNo}`,
-        prefill: j.prefill,
-        notes: { orderNo: j.orderNo },
-        theme: { color: "#3B0C6B" },
-        handler: async (resp: Record<string, string>) => {
-          setPayNote("Confirming your payment…");
-          const v = await fetch("/api/payments/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(resp) });
-          clear();
-          router.push(orderUrl + (v.ok ? "" : "&verify=pending"));
-        },
-        modal: { ondismiss: () => { setBusy(false); setPayNote("Payment window closed. Your cart is saved — you can try again."); } },
+      await openPayment(j, {
+        note: setPayNote,
+        closed: () => { setBusy(false); setPayNote("Payment window closed. Your cart is saved, so you can try again."); },
+        done: (url) => { clear(); router.push(url); },
       });
-      rz.on("payment.failed", (resp) => {
-        setPayNote(resp.error?.description || "Payment failed. No money has been taken for this attempt — please try again.");
-        fetch("/api/payments/failed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ razorpay_order_id: j.razorpay.orderId, reason: resp.error?.description }) });
-      });
-      rz.open();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -259,9 +225,8 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
   if (!items.length)
     return (
       <div className="grid place-items-center py-24 text-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/cups/vanilla.webp" alt="" className="h-36 w-auto -rotate-6 drop-shadow-xl" />
-        <p className="mt-6 font-serif text-3xl font-[440]">Your basket is empty.</p>
+        <span className="block w-44"><StudioTile p={{ slug: "vanilla" }} /></span>
+        <p className="mt-6 font-serif text-3xl font-medium">Your basket is empty.</p>
         <Link href="/products" className="pill-dark mt-6 !px-6 !py-3">See the menu</Link>
       </div>
     );
@@ -273,19 +238,19 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
   const tracked = typeof addr.lat === "number" && typeof addr.lng === "number";
   const H2 = ({ n, children, note }: { n: number; children: React.ReactNode; note?: string }) => (
     <div className="flex flex-wrap items-baseline justify-between gap-2 sm:col-span-2">
-      <h2 className="font-serif text-[26px] font-[460] leading-tight tracking-[-0.015em]">
+      <h2 className="font-serif text-[26px] font-medium leading-tight tracking-[-0.015em]">
         <span className="mr-2 text-toffee">{String(n).padStart(2, "0")}</span>
         {children}
       </h2>
-      {note && <span className="hand text-[21px] leading-none text-toffee">{note}</span>}
+      {note && <span className="hand text-[16px] leading-snug text-toffee">{note}</span>}
     </div>
   );
 
   return (
     <div className="text-ink">
       <p className="eyebrow !text-toffee">Checkout</p>
-      <h1 className="mt-4 text-[clamp(2.3rem,4.6vw,3.8rem)] font-[440] leading-[1.03] tracking-[-0.03em]">
-        Almost there. <em className="font-[380] text-toffee" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>Nearly scooped.</em>
+      <h1 className="mt-4 text-[clamp(2.3rem,4.6vw,3.8rem)] font-medium leading-[1.03] tracking-[-0.03em]">
+        Almost <em className="font-medium text-toffee">there.</em>
       </h1>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
@@ -304,7 +269,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                   <span className="block h-1 overflow-hidden rounded-full bg-ink/10">
                     <motion.span className="block h-full bg-ink" initial={false} animate={{ width: i < step ? "100%" : i === step ? "50%" : "0%" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} />
                   </span>
-                  <span className={clsx("mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] sm:text-[12px]", i <= step ? "text-ink" : "text-ink/35")}>
+                  <span className={clsx("mt-2.5 flex items-center gap-1.5 text-[13px] font-semibold sm:text-[12px]", i <= step ? "text-ink" : "text-ink/35")}>
                     {i < step ? <Check size={13} className="text-leaf" /> : <span className="tabular-nums">{i + 1}.</span>}
                     {s}
                   </span>
@@ -333,7 +298,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                     <div className="sm:col-span-2"><label className="label" htmlFor="c-name">Full name</label><input id="c-name" className="field" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} autoComplete="name" /></div>
                     <div><label className="label" htmlFor="c-mobile">Mobile number</label><input id="c-mobile" className="field" inputMode="numeric" value={customer.mobile} onChange={(e) => setCustomer({ ...customer, mobile: e.target.value.replace(/\D/g, "").slice(0, 10) })} autoComplete="tel-national" placeholder="10 digits" /></div>
                     <div><label className="label" htmlFor="c-email">Email <span className="normal-case tracking-normal text-ink/40">(for your invoice)</span></label><input id="c-email" type="email" className="field" value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} autoComplete="email" /></div>
-                    <label className="flex cursor-pointer items-center gap-3 text-[14px] text-ink/75 sm:col-span-2"><input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} className="size-4 accent-[#3b0c6b]" /> Send me order updates on WhatsApp</label>
+                    <label className="flex cursor-pointer items-center gap-3 text-[14px] text-ink/75 sm:col-span-2"><input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} className="size-4 accent-[#3a1285]" /> Send me order updates on WhatsApp</label>
                   </div>
                 )}
                 {step === 1 && (
@@ -343,7 +308,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                     <div className="rounded-2xl border border-dashed border-ink/25 bg-butter/60 p-4 sm:col-span-2">
                       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                         <div>
-                          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-toffee"><MapPin size={13} /> Your location</p>
+                          <p className="flex items-center gap-1.5 text-[13px] font-bold text-toffee"><MapPin size={13} /> Your location</p>
                           <p className="mt-1 text-[13.5px] leading-relaxed text-ink/70">
                             {tracked
                               ? `Location shared (${addr.lat}, ${addr.lng}). We use it to confirm delivery and guide the rider.`
@@ -420,7 +385,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                     <div><label className="label" htmlFor="a-landmark">Landmark <span className="normal-case tracking-normal text-ink/40">(optional)</span></label><input id="a-landmark" className="field" value={addr.landmark ?? ""} onChange={set("landmark")} /></div>
                     <div><label className="label" htmlFor="a-pin">PIN code <span className="normal-case tracking-normal text-ink/40">(auto-filled)</span></label><input id="a-pin" className="field" inputMode="numeric" value={addr.pincode} onChange={set("pincode")} autoComplete="postal-code" placeholder="From your location" /></div>
                     <div className="sm:col-span-2"><label className="label" htmlFor="a-instr">Note for the rider <span className="normal-case tracking-normal text-ink/40">(optional)</span></label><textarea id="a-instr" className="field" rows={2} value={instructions} onChange={(e) => setInstructions(e.target.value)} maxLength={400} placeholder="Gate code, floor, best time to call…" /></div>
-                    {user && !addr._id && <label className="flex cursor-pointer items-center gap-3 text-[14px] text-ink/75 sm:col-span-2"><input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} className="size-4 accent-[#3b0c6b]" /> Save this address to my account</label>}
+                    {user && !addr._id && <label className="flex cursor-pointer items-center gap-3 text-[14px] text-ink/75 sm:col-span-2"><input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} className="size-4 accent-[#3a1285]" /> Save this address to my account</label>}
                   </div>
                 )}
                 {step === 2 && quote && (
@@ -434,7 +399,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                       </div>
                       <div className="rounded-2xl border border-ink/10 bg-card/60 p-4">
                         <p className="label">Expected</p>
-                        <p className="font-serif text-[24px] font-[460] leading-tight">{quote.delivery?.zone?.etaLabel}</p>
+                        <p className="font-serif text-[24px] font-medium leading-tight">{quote.delivery?.zone?.etaLabel}</p>
                         {quote.delivery?.location && <p className="mt-1 text-[12.5px] text-ink/60">{quote.delivery.location.distanceKm} km from our {quote.delivery.location.originHub || "Bahadurpally"} store</p>}
                         <p className="mt-1 text-[12px] text-ink/45">Depends on order acceptance, stock and opening hours.</p>
                       </div>
@@ -444,7 +409,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                         <li key={i.productId + i.sku} className="flex items-center gap-4 py-3.5">
                           <ItemThumb slug={i.slug} name={i.name} variantLabel={i.variantLabel} accent={i.accent} image={i.image} className="size-14" />
                           <span className="min-w-0 flex-1">
-                            <span className="block font-serif text-[18px] font-[460] leading-tight">{i.name}</span>
+                            <span className="block font-serif text-[18px] font-medium leading-tight">{i.name}</span>
                             <span className="text-[13px] text-ink/55">{i.variantLabel} × {i.qty}</span>
                           </span>
                           <span className="font-semibold tabular-nums">{inr(i.price * i.qty)}</span>
@@ -454,7 +419,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                     <div className="flex gap-2">
                       <div className="relative flex-1">
                         <Tag size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/40" />
-                        <input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="Discount code" className="field !py-2.5 !pl-10 uppercase placeholder:normal-case" aria-label="Discount code" />
+                        <input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="Discount code" className="field !py-2.5 !pl-10 placeholder:normal-case" aria-label="Discount code" />
                       </div>
                       <button type="button" onClick={applyCoupon} className="rounded-xl border border-ink/20 px-5 text-[13px] font-semibold transition hover:bg-ink hover:text-butter">Apply</button>
                     </div>
@@ -462,10 +427,10 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                 )}
                 {step === 3 && (
                   <div className="card overflow-hidden">
-                    <div className="tone-fixed bg-ink p-6 text-butter md:p-8">
-                      <p className="eyebrow !text-[#e3c79f]">04 · Payment</p>
-                      <p className="mt-3 font-serif text-[clamp(2rem,4vw,2.8rem)] font-[440] leading-none tabular-nums">{inr(total)}</p>
-                      <p className="mt-2 text-[14px] text-butter/65">for {count} {count > 1 ? "items" : "item"}, delivered to {addr.area || addr.city}</p>
+                    <div className="bg-deep p-6 text-ink md:p-8">
+                      <p className="eyebrow !text-gold">04 · Payment</p>
+                      <p className="mt-3 font-serif text-[clamp(2rem,4vw,2.8rem)] font-medium leading-none tabular-nums">{inr(total)}</p>
+                      <p className="mt-2 text-[14px] text-ink/65">for {count} {count > 1 ? "items" : "item"}, delivered to {addr.area || addr.city}</p>
                     </div>
                     <div className="p-6 md:p-8">
                       <p className="label">How would you like to pay?</p>
@@ -496,7 +461,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                           ? "Payment happens in Razorpay’s secure window. Your order is confirmed once we’ve verified the payment, and your invoice is ready straight after."
                           : `Your order is confirmed right away. Please keep ${inr(total)} ready in cash for the delivery person. Your invoice is ready once it's delivered.`}
                       </p>
-                      <button onClick={pay} disabled={busy} className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-ink py-4 text-[16px] font-semibold text-butter transition hover:bg-black disabled:opacity-60">
+                      <button onClick={pay} disabled={busy} className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-cta py-4 text-[16px] font-semibold text-oncta transition hover:bg-white disabled:opacity-60">
                         {busy ? <Loader2 size={18} className="animate-spin" /> : payMethod === "online" ? <Lock size={16} /> : <Banknote size={17} />}
                         {payMethod === "online" ? `Pay ${inr(total)} securely` : `Place order · pay ${inr(total)} on delivery`}
                       </button>
@@ -507,7 +472,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                 )}
               </motion.div>
             </AnimatePresence>
-            {error && <p className="mt-4 rounded-2xl border border-berry/20 bg-[#f3deda] p-4 text-[14px] text-berry" role="alert">{error}</p>}
+            {error && <p className="mt-4 rounded-2xl border border-berry/20 bg-berry/10 p-4 text-[14px] text-berry" role="alert">{error}</p>}
             <div className="mt-6 flex items-center justify-between">
               {step > 0 ? (
                 <button onClick={() => { setError(""); setStep(step - 1); }} className="text-[14px] font-semibold underline decoration-ink/25 underline-offset-[6px] hover:decoration-ink">← Back</button>
@@ -515,7 +480,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
                 <Link href="/cart" className="text-[14px] font-semibold underline decoration-ink/25 underline-offset-[6px] hover:decoration-ink">← Back to basket</Link>
               )}
               {step < 3 && (
-                <button onClick={next} disabled={busy || (step === 1 && delivery?.serviceable === false)} className="inline-flex items-center gap-2 rounded-full bg-ink px-7 py-3.5 text-[14px] font-semibold text-butter transition hover:bg-black disabled:opacity-50">
+                <button onClick={next} disabled={busy || (step === 1 && delivery?.serviceable === false)} className="inline-flex items-center gap-2 rounded-lg bg-cta px-7 py-3.5 text-[14px] font-semibold text-oncta transition hover:bg-white disabled:opacity-50">
                   {busy && <Loader2 size={16} className="animate-spin" />} {step === 2 ? "Go to payment" : "Continue"} <ArrowRight size={15} />
                 </button>
               )}
@@ -524,10 +489,10 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
         </div>
 
         <aside id="summary" className="scroll-mt-28 lg:sticky lg:top-28 lg:self-start">
-          <div className="receipt-edge rounded-t-[22px] border border-b-0 border-ink/10 bg-surface p-6 shadow-[0_18px_40px_-26px_rgba(42,30,23,0.35)] sm:p-7">
+          <div className="receipt-edge rounded-t-[22px] border border-b-0 border-ink/10 bg-surface p-6 shadow-[0_18px_40px_-26px_rgba(0,0,0,0.35)] sm:p-7">
             <div className="flex items-baseline justify-between">
-              <h2 className="font-serif text-[24px] font-[460]">Order summary</h2>
-              <span className="hand text-[20px] text-toffee">{count} {count > 1 ? "treats" : "treat"}</span>
+              <h2 className="font-serif text-[24px] font-medium">Order summary</h2>
+              <span className="hand text-[15px] text-toffee">{count} {count > 1 ? "items" : "item"}</span>
             </div>
             <ul className="mt-5 space-y-4">
               {items.map((i) => (
@@ -551,7 +516,7 @@ export function Checkout({ user }: { user: { name: string; email: string; mobile
               {!!quote?.tax && <div className="flex justify-between text-[12.5px] text-ink/50"><dt>GST included in item prices</dt><dd className="tabular-nums">{inr(quote.tax)}</dd></div>}
               <div className="flex items-baseline justify-between border-t border-dashed border-ink/25 pt-4">
                 <dt className="font-semibold">Total</dt>
-                <dd className="font-serif text-[30px] font-[460] tabular-nums">{inr(total)}</dd>
+                <dd className="font-serif text-[30px] font-medium tabular-nums">{inr(total)}</dd>
               </div>
             </dl>
             <p className="mt-5 flex items-center gap-2 text-[12px] text-ink/55"><ShieldCheck size={14} className="text-toffee" /> Pay online with Razorpay, or in cash on delivery.</p>

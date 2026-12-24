@@ -13,7 +13,7 @@ export function Faq({ items }: { items: { q: string; a: React.ReactNode }[] }) {
           <div
             key={i}
             className={`rounded-2xl border transition-colors duration-300 ${
-              isOpen ? "border-gold/50 bg-card shadow-[0_12px_30px_-18px_rgba(23,33,61,0.16)]" : "border-navy/10 bg-card/70 hover:border-navy/25"
+              isOpen ? "border-gold/50 bg-card shadow-[0_12px_30px_-18px_rgba(0,0,0,0.16)]" : "border-navy/10 bg-card/70 hover:border-navy/25"
             }`}
           >
             <button

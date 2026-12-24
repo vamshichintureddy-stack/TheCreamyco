@@ -5,37 +5,36 @@ import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
 import { Providers } from "@/components/Providers";
 import { HideOnAdmin } from "@/components/HideOnAdmin";
-import { WhatsAppFab } from "@/components/WhatsAppFab";
+import { WhatsAppFab } from "@/components/WhatsApp";
+import { Analytics } from "@/components/Analytics";
 import { SITE } from "@/lib/site";
-import { THEME_SCRIPT } from "@/components/ThemeToggle";
+import { getSettings } from "@/lib/settings";
 
-export const metadata: Metadata = {
+const base: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: "THE CREAMY CO — Premium Ice Cream, Hyderabad", template: "%s · THE CREAMY CO" },
-  description: "THE CREAMY CO makes, supplies and delivers ice cream across Hyderabad and Telangana — for homes, celebrations, retailers and distributors.",
+  title: { default: "THE CREAMY CO | Ice Cream Manufacturer in Hyderabad", template: "%s | THE CREAMY CO" },
+  description: "THE CREAMY CO makes, supplies and delivers ice cream across Hyderabad and Telangana, for homes, celebrations, retailers and distributors.",
   openGraph: { type: "website", siteName: "THE CREAMY CO", locale: "en_IN"},
   twitter: { card: "summary_large_image" },
-  alternates: { canonical: "/" },
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = await getSettings();
+  return { ...base, ...(seo.searchConsole && { verification: { google: seo.searchConsole } }) };
+}
+
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4ecdd" },
-    { media: "(prefers-color-scheme: dark)", color: "#130a21" },
-  ],
+  themeColor: "#161417",
   width: "device-width",
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getSettings();
   return (
     <html lang="en-IN" suppressHydrationWarning>
-      <head>
-        {/* sets light or dark before the first paint, so there is no flash */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
       <body>
-        <Providers>
+        <Providers whatsapp={settings.company.whatsapp.replace(/\D/g, "")}>
           <Navbar />
           <main id="main">{children}</main>
           <HideOnAdmin>
@@ -43,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </HideOnAdmin>
           <CartDrawer />
           <WhatsAppFab />
+          <Analytics id={settings.seo.gaId} />
         </Providers>
       </body>
     </html>

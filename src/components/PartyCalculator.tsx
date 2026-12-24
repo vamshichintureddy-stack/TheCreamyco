@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Minus, Plus, MessageCircle, ArrowRight } from "lucide-react";
 import clsx from "clsx";
 import { SITE } from "@/lib/site";
+import { StudioTile } from "@/components/studio/Studio";
+import type { Pack } from "@/lib/cup-photos";
 
 const PORTIONS = [
   { k: "light", l: "Small scoop", ml: 70, d: "after a big meal" },
@@ -24,15 +26,15 @@ export function PartyCalculator() {
   const allTubs = Math.ceil(total / 4000);
 
   const plans = [
-    { t: "Scooping counter", v: `${allTubs} × 4 L tub${allTubs === 1 ? "" : "s"}`, d: "Best for weddings and big parties. Someone scoops at a counter.", img: "/images/packs/box-4l.webp" },
-    { t: "Mixed", v: [big && `${big} × 4 L`, small && `${small} × 1 L`].filter(Boolean).join(" + ") || "1 × 1 L", d: "Big tubs for the crowd, 1 L tubs so you can offer more flavours.", img: "/images/packs/tub-1l.webp" },
-    { t: "Ready cups", v: `${cups} × 100 ml cups`, d: "No scooping. Hand them out straight from the freezer box.", img: "/images/cups/vanilla.webp" },
+    { t: "Scooping counter", v: `${allTubs} × 4 L tub${allTubs === 1 ? "" : "s"}`, d: "Best for weddings and big parties. Someone scoops at a counter.", img: "bulk" as Pack },
+    { t: "Mixed", v: [big && `${big} × 4 L`, small && `${small} × 1 L`].filter(Boolean).join(" + ") || "1 × 1 L", d: "Big tubs for the crowd, 1 L tubs so you can offer more flavours.", img: "family" as Pack },
+    { t: "Ready cups", v: `${cups} × 100 ml cups`, d: "No scooping. Hand them out straight from the freezer box.", img: "cup" as Pack },
   ];
 
   const msg = `Hi THE CREAMY CO, I'm planning an event for about ${guests} guests (${PORTIONS.find((p) => p.k === portion)!.l.toLowerCase()} portions, around ${litres.toFixed(1)} L). Can you help with flavours and a quote?`;
 
   return (
-    <div className="overflow-hidden rounded-[28px] border border-ink/10 bg-surface shadow-[0_30px_60px_-40px_rgba(36,18,61,0.55)]">
+    <div className="overflow-hidden rounded-xl border border-ink/10 bg-surface shadow-[0_30px_60px_-40px_rgba(0,0,0,0.55)]">
       <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
         <div>
           <p className="eyebrow">Party calculator</p>
@@ -42,7 +44,7 @@ export function PartyCalculator() {
           <div className="mt-8">
             <div className="flex items-end justify-between">
               <label htmlFor="guests" className="label !mb-0">Guests</label>
-              <div className="flex items-center gap-1 rounded-full border border-ink/15 bg-card p-1">
+              <div className="flex items-center gap-1 rounded-lg border border-ink/15 bg-card p-1">
                 <button type="button" onClick={() => setGuests((g) => Math.max(5, g - 5))} className="grid size-8 place-items-center rounded-full hover:bg-ink/5" aria-label="Fewer guests"><Minus size={14} /></button>
                 <input
                   aria-label="Number of guests"
@@ -84,12 +86,11 @@ export function PartyCalculator() {
           <ul className="mt-5 grid gap-3">
             {plans.map((p) => (
               <li key={p.t} className="flex items-center gap-4 rounded-2xl border border-ink/10 bg-card p-3.5 pr-5">
-                <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-ivory">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.img} alt="" className="h-12 w-12 object-contain" />
+                <span className="relative size-16 shrink-0 overflow-hidden rounded-md">
+                  <StudioTile cover p={{ slug: "vanilla" }} pack={p.img} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-bold uppercase tracking-[0.14em] text-toffee">{p.t}</span>
+                  <span className="block text-[12px] font-bold text-toffee">{p.t}</span>
                   <span className="block font-serif text-[20px] leading-tight">{p.v}</span>
                   <span className="block text-[12.5px] text-ink/55">{p.d}</span>
                 </span>

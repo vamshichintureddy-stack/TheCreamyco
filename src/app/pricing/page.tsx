@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { PageHero, PlaceholderNote } from "@/components/PageHero";
+import { PageHero } from "@/components/PageHero";
 import { Reveal } from "@/components/Reveal";
 import { getCatalogues, getProducts } from "@/lib/queries";
 import { inr } from "@/lib/site";
@@ -30,13 +30,13 @@ const PACK_SECTIONS = [
   {
     id: "family-1l",
     title: "1 Litre Family Packs",
-    subtitle: "All 12 flavours in family tubs for home freezers and gatherings.",
+    subtitle: "Every flavour in family tubs for home freezers and gatherings.",
     match: (v: { size?: string; label: string }) => /1\s*litre|family/i.test(v.size || v.label),
   },
   {
     id: "cups-100ml",
     title: "100 ml Cups",
-    subtitle: "All 12 flavours in single-serve cups.",
+    subtitle: "Every flavour in single-serve cups.",
     match: (v: { size?: string; label: string }) => /100\s*ml|cup/i.test(v.size || v.label),
   },
 ];
@@ -54,7 +54,7 @@ function PriceTable({ items, match }: { items: ProductDTO[]; match: (v: { size?:
   return (
     <div className="mt-5 overflow-x-auto rounded-3xl border border-navy/10 bg-card shadow-sm">
       <table className="w-full min-w-[540px] text-left text-sm">
-        <thead className="bg-ivory text-xs uppercase tracking-wider text-navy/60">
+        <thead className="bg-ivory text-xs text-navy/60">
           <tr>
             <th className="px-6 py-4 font-semibold">Flavour</th>
             <th className="px-6 py-4 font-semibold">Range</th>
@@ -92,7 +92,6 @@ export default async function Pricing() {
   return (
     <>
       <PageHero
-        eyebrow="Pricing details"
         title={
           <>
             Flavours, sizes <em className="text-gold">&amp; prices.</em>
@@ -104,7 +103,7 @@ export default async function Pricing() {
       <section className="container-x py-20">
         {sample && (
           <div className="mb-10">
-            <PlaceholderNote>Sample prices shown — official catalogue prices apply once published.</PlaceholderNote>
+            <p className="text-[14px] font-medium text-ink/70">Sample prices shown — official catalogue prices apply once published.</p>
           </div>
         )}
 

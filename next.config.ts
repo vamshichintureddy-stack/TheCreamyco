@@ -4,11 +4,12 @@ const isProd = process.env.NODE_ENV === "production";
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"} https://checkout.razorpay.com https://*.razorpay.com`,
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"} https://checkout.razorpay.com https://*.razorpay.com https://www.googletagmanager.com`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://res.cloudinary.com https://*.razorpay.com",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://*.razorpay.com https://*.google-analytics.com https://www.googletagmanager.com",
+  "media-src 'self' blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://api.cloudinary.com https://api.web3forms.com https://*.razorpay.com",
+  "connect-src 'self' https://api.cloudinary.com https://api.web3forms.com https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
   "frame-src 'self' https://*.razorpay.com https://maps.google.com https://www.google.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
@@ -24,7 +25,12 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
   },
-  serverExternalPackages: ["mongoose", "razorpay"],
+  serverExternalPackages: ["mongoose", "razorpay", "@react-pdf/renderer"],
+  // Fonts and pictures the company profile PDF reads from disk.
+  outputFileTracingIncludes: {
+    "/orders/*/invoice.pdf": ["./public/images/pdf/invoice-*", "./node_modules/@fontsource/inter/files/inter-latin-*", "./node_modules/@fontsource/montserrat/files/montserrat-latin-800-*", "./node_modules/@fontsource/noto-sans-telugu/files/*-600-*", "./node_modules/@fontsource/noto-sans-devanagari/files/*-600-*"],
+    "/company-profile.pdf": ["./public/images/pdf/**", "./node_modules/@fontsource/fraunces/files/fraunces-latin-*", "./node_modules/@fontsource/manrope/files/manrope-latin-*"],
+  },
   async headers() {
     return [
       {

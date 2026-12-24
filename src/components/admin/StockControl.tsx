@@ -101,7 +101,7 @@ export function StockControl({ productId, v, onChange, compact }: { productId: s
       >
         <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 35 }} className={clsx("absolute top-0.5 size-4 rounded-full bg-white shadow", onSale ? "right-0.5" : "left-0.5")} />
       </button>
-      <div className={clsx("flex items-center overflow-hidden rounded-lg border bg-white transition", asking ? "border-[var(--admin-accent)] ring-4 ring-violet-100" : level === "out" ? "border-red-200" : level === "low" ? "border-amber-200" : "border-[#e4e0ec]")}>
+      <div className={clsx("flex items-center overflow-hidden rounded-lg border bg-white transition", asking ? "border-[var(--admin-accent)] ring-4 ring-violet-100" : level === "out" ? "border-red-200" : level === "low" ? "border-amber-200" : "border-[#ded3f0]")}>
         <button type="button" onClick={() => nudge(-1)} disabled={busy || (Number(val) || 0) <= 0} className="grid size-7 place-items-center text-navy/50 hover:bg-navy/5 hover:text-navy disabled:opacity-30" aria-label={`One less ${v.label}`}><Minus size={12} /></button>
         <input
           ref={input}
@@ -111,7 +111,7 @@ export function StockControl({ productId, v, onChange, compact }: { productId: s
           onChange={(e) => setVal(e.target.value.replace(/\D/g, "").slice(0, 6))}
           onBlur={() => { setAsking(false); if (skipBlur.current) { skipBlur.current = false; return; } if (val === "") setVal(String(v.stock)); else commit(Number(val)); }}
           onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") { skipBlur.current = true; setVal(String(v.stock)); setAsking(false); (e.target as HTMLInputElement).blur(); } }}
-          className={clsx("h-7 w-12 border-x border-[#efecf4] bg-transparent text-center text-[13px] font-semibold tabular-nums outline-none", level === "out" && !asking ? "text-red-600" : level === "low" ? "text-amber-700" : "text-navy")}
+          className={clsx("h-7 w-12 border-x border-[#ece4f8] bg-transparent text-center text-[13px] font-semibold tabular-nums outline-none", level === "out" && !asking ? "text-red-600" : level === "low" ? "text-amber-700" : "text-navy")}
           aria-label={`${v.label} stock count`}
         />
         <button type="button" onClick={() => nudge(1)} disabled={busy} className="grid size-7 place-items-center text-navy/50 hover:bg-navy/5 hover:text-navy disabled:opacity-30" aria-label={`One more ${v.label}`}><Plus size={12} /></button>
@@ -128,8 +128,8 @@ export function StatCard({ label, value, hint, tone = "plain", active, onClick, 
       {...(onClick ? { type: "button" as const, onClick, "aria-pressed": active } : {})}
       className={clsx(
         "group relative w-full overflow-hidden rounded-2xl border bg-white p-4 text-left transition",
-        onClick && "hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-18px_rgba(29,21,48,0.35)]",
-        active ? "border-[var(--admin-accent)] ring-4 ring-violet-100" : "border-[#ebe8f1]",
+        onClick && "hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-18px_rgba(46,14,110,0.35)]",
+        active ? "border-[var(--admin-accent)] ring-4 ring-violet-100" : "border-[#e8e0f6]",
       )}
     >
       <div className="flex items-center justify-between gap-2">
@@ -145,7 +145,7 @@ export function StatCard({ label, value, hint, tone = "plain", active, onClick, 
 /** Pill-style tab group used for filters on admin lists. */
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { v: T; label: string; count?: number }[]; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl border border-[#e4e0ec] bg-white p-1">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl border border-[#ded3f0] bg-white p-1">
       {options.map((o) => (
         <button key={o.v} type="button" role="radio" aria-checked={value === o.v} onClick={() => onChange(o.v)}
           className={clsx("relative rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition", value === o.v ? "text-white" : "text-navy/60 hover:text-navy")}>

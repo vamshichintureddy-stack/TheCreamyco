@@ -3,6 +3,7 @@ import { MotionConfig, AnimatePresence, motion } from "framer-motion";
 import { useEffect } from "react";
 import { useCart, useToast, useWishlist, session, type CartItem } from "@/lib/store";
 import type { ProductDTO } from "@/lib/types";
+import { WaProvider } from "./WhatsApp";
 
 /** On load, merge the signed-in customer's saved cart/wishlist with the local (guest) one. */
 function SessionSync() {
@@ -56,7 +57,7 @@ function Toasts() {
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10 }}
-            className={`rounded-full px-5 py-3 text-sm font-medium shadow-xl ${t.tone === "warn" ? "bg-cocoa text-ivory" : "bg-navy text-ivory"}`}
+            className={`rounded-full px-5 py-3 text-sm font-medium shadow-xl ${t.tone === "warn" ? "bg-cocoa text-oncta" : "bg-navy text-oncta"}`}
           >
             {t.text}
           </motion.div>
@@ -66,10 +67,10 @@ function Toasts() {
   );
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ whatsapp, children }: { whatsapp: string; children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
-      {children}
+      <WaProvider value={whatsapp}>{children}</WaProvider>
       <SessionSync />
       <Toasts />
     </MotionConfig>

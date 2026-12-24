@@ -25,7 +25,7 @@ export default function FaqPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <PageHero eyebrow="Help" title={<>Frequently asked <em className="text-gold">questions.</em></>} />
+      <PageHero title={<>Frequently asked <em className="text-gold">questions.</em></>} />
       <section className="container-x max-w-4xl py-20"><Faq items={FAQS} /></section>
     </>
   );

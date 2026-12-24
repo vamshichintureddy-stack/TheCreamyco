@@ -1,4 +1,5 @@
 "use client";
+import { hasInvoice, invoiceUrl } from "@/lib/invoice-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import { useCart, useToast, useWishlist } from "@/lib/store";
 import { ItemThumb } from "@/components/shop/ItemThumb";
 import type { SessionUser } from "@/lib/auth";
 import type { ProductDTO } from "@/lib/types";
+import { StudioTile } from "@/components/studio/Studio";
 
 type Order = { _id: string; orderNo: string; status: string; paymentStatus: string; total: number; createdAt: string; items: { product: string; name: string; sku: string; variantLabel: string; qty: number }[] };
 type Addr = { _id?: string; label?: string; name: string; mobile: string; house: string; street: string; area: string; city: string; district: string; state: string; pincode: string; landmark?: string };
@@ -35,21 +37,18 @@ export function AccountDashboard({ user, orders, addresses }: { user: SessionUse
   return (
     <div>
       {/* ---------- header card ---------- */}
-      <header className="tone-fixed relative isolate overflow-hidden rounded-[32px] bg-violet-deep p-6 text-[#fbf7ef] shadow-[0_40px_80px_-40px_rgba(42,8,80,0.7)] sm:p-10">
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(90%_120%_at_0%_0%,#4a1585_0%,var(--color-violet)_45%,var(--color-violet-deep)_100%)]" />
-        <div aria-hidden className="absolute -right-24 -top-24 -z-10 size-[360px] rounded-full bg-gold/20 blur-[100px]" />
-        <div aria-hidden className="absolute inset-0 -z-10 opacity-[0.16] [background-image:radial-gradient(rgba(216,185,138,0.6)_1px,transparent_1.2px)] [background-size:24px_24px] [mask-image:linear-gradient(90deg,transparent_30%,#000)]" />
+      <header className="relative isolate overflow-hidden rounded-xl bg-violet-deep p-6 text-ink shadow-[0_40px_80px_-40px_rgba(0,0,0,0.7)] sm:p-10">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/packs/tub-1l.webp" alt="" aria-hidden className="pointer-events-none absolute -bottom-6 right-6 hidden w-40 rotate-6 opacity-95 drop-shadow-[0_24px_30px_rgba(0,0,0,0.45)] md:block lg:w-48" />
+        <img src="/images/scenes/td.webp" alt="" className="absolute inset-0 -z-10 hidden size-full object-cover object-[50%_82%] md:block" />
 
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-          <span className="grid size-20 shrink-0 place-items-center rounded-full bg-gradient-to-br from-gold-light to-gold font-serif text-[30px] font-[500] text-violet-deep ring-4 ring-white/10">{initials || "?"}</span>
+          <span className="grid size-20 shrink-0 place-items-center rounded-full bg-cta text-[28px] font-medium text-oncta">{initials || "?"}</span>
           <div className="min-w-0 md:pr-52">
-            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-gold">My account</p>
-            <h1 className="mt-1.5 font-serif text-[clamp(2rem,4vw,3rem)] font-[420] leading-[1.02] tracking-[-0.025em]">
-              Hello, <em className="font-[380] text-gold" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>{user.name.split(" ")[0]}.</em>
+            <p className="text-[13px] font-bold text-gold">My account</p>
+            <h1 className="mt-1.5 font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-[1.02] tracking-[-0.025em]">
+              Hello, <em className="font-medium text-gold">{user.name.split(" ")[0]}.</em>
             </h1>
-            <p className="mt-2 truncate text-[14px] text-[#fbf7ef]/65">{user.email}{since ? ` · ordering since ${since}` : ""}</p>
+            <p className="mt-2 truncate text-[14px] text-ink/65">{user.email}{since ? ` · ordering since ${since}` : ""}</p>
             <div className="mt-3 flex flex-wrap gap-2 text-[12px] font-semibold">
               <Chip ok={user.emailVerified}>Email {user.emailVerified ? "verified" : "not verified"}</Chip>
               <Chip ok={user.mobileVerified}>Mobile {user.mobileVerified ? "verified" : "not verified"}</Chip>
@@ -57,7 +56,7 @@ export function AccountDashboard({ user, orders, addresses }: { user: SessionUse
           </div>
         </div>
 
-        <dl className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-6 md:max-w-xl">
+        <dl className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-6 md:max-w-[46%]">
           {[
             { k: "Orders", v: counts.orders, go: () => setTab("orders") },
             { k: "Addresses", v: counts.addresses, go: () => setTab("addresses") },
@@ -66,7 +65,7 @@ export function AccountDashboard({ user, orders, addresses }: { user: SessionUse
             const inner = (
               <>
                 <dd className="font-serif text-[clamp(1.6rem,3vw,2.2rem)] leading-none">{x.v}</dd>
-                <dt className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#fbf7ef]/55 sm:text-[11px] sm:tracking-[0.2em]">{x.k}</dt>
+                <dt className="mt-1.5 text-[13px] font-bold text-ink/55 sm:text-[13px] sm:">{x.k}</dt>
               </>
             );
             return x.href ? (
@@ -80,16 +79,16 @@ export function AccountDashboard({ user, orders, addresses }: { user: SessionUse
 
       {/* ---------- tab bar ---------- */}
       <div className="mt-8">
-        <nav className="flex items-center gap-2 overflow-x-auto rounded-full border border-ink/10 bg-surface p-1.5 shadow-[0_10px_30px_-20px_rgba(36,18,61,0.5)] [scrollbar-width:none] sm:inline-flex" role="tablist">
+        <nav className="flex items-center gap-2 overflow-x-auto rounded-xl border border-ink/10 bg-surface p-1.5 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.5)] [scrollbar-width:none] sm:inline-flex" role="tablist">
           {TABS.map((t) => (
-            <button key={t.k} role="tab" aria-selected={tab === t.k} onClick={(e) => { setTab(t.k); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }} className={clsx("flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] font-semibold transition", tab === t.k ? "bg-ink text-butter shadow-[0_8px_18px_-10px_rgba(36,18,61,0.8)]" : "text-ink/60 hover:bg-ink/5 hover:text-ink")}>
+            <button key={t.k} role="tab" aria-selected={tab === t.k} onClick={(e) => { setTab(t.k); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }} className={clsx("flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-[13.5px] font-semibold transition", tab === t.k ? "bg-ink text-butter shadow-[0_8px_18px_-10px_rgba(0,0,0,0.8)]" : "text-ink/60 hover:bg-ink/5 hover:text-ink")}>
               <t.i size={16} /> {t.l}
-              {t.k !== "profile" && <span className={clsx("rounded-full px-1.5 text-[11px]", tab === t.k ? "bg-white/15" : "bg-ink/8 text-ink/50")}>{counts[t.k]}</span>}
+              {t.k !== "profile" && <span className={clsx("rounded-full px-1.5 text-[11px]", tab === t.k ? "bg-butter/15" : "bg-ink/8 text-ink/50")}>{counts[t.k]}</span>}
             </button>
           ))}
-          <Link href="/wishlist" className="flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] font-semibold text-ink/60 transition hover:bg-ink/5 hover:text-ink"><Heart size={16} /> Wishlist</Link>
+          <Link href="/wishlist" className="flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-[13.5px] font-semibold text-ink/60 transition hover:bg-ink/5 hover:text-ink"><Heart size={16} /> Wishlist</Link>
           <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-ink/10" />
-          <button onClick={logout} className="flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] font-semibold text-berry transition hover:bg-berry/10"><LogOut size={16} /> Sign out</button>
+          <button onClick={logout} className="flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-[13.5px] font-semibold text-berry transition hover:bg-berry/10"><LogOut size={16} /> Sign out</button>
         </nav>
       </div>
 
@@ -106,7 +105,7 @@ export function AccountDashboard({ user, orders, addresses }: { user: SessionUse
 
 function Chip({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
-    <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1", ok ? "bg-emerald-400/15 text-emerald-200" : "bg-gold/15 text-gold")}>
+    <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1", ok ? "bg-emerald-400/15 text-leaf" : "bg-gold/15 text-gold")}>
       {ok ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />} {children}
     </span>
   );
@@ -125,7 +124,7 @@ function SectionHead({ title, sub, action }: { title: string; sub?: string; acti
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 className="font-serif text-[clamp(1.6rem,2.6vw,2.1rem)] font-[440] leading-tight tracking-[-0.02em]">{title}</h2>
+        <h2 className="font-serif text-[clamp(1.6rem,2.6vw,2.1rem)] font-medium leading-tight tracking-[-0.02em]">{title}</h2>
         {sub && <p className="mt-1 text-[14px] text-ink/55">{sub}</p>}
       </div>
       {action}
@@ -154,14 +153,9 @@ function Orders({ orders }: { orders: Order[] }) {
   }
   if (!orders.length)
     return (
-      <div className="relative overflow-hidden rounded-[28px] border border-ink/10 bg-surface px-6 py-14 text-center">
-        <div className="mx-auto flex w-fit items-end gap-1" aria-hidden>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/cups/vanilla.webp" alt="" className="w-16 -rotate-6 drop-shadow-lg" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/cups/kala-jamun.webp" alt="" className="w-20 drop-shadow-lg" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/cups/butterscotch.webp" alt="" className="w-16 rotate-6 drop-shadow-lg" />
+      <div className="relative overflow-hidden rounded-xl border border-ink/10 bg-surface px-6 py-14 text-center">
+        <div className="mx-auto grid max-w-[420px] grid-cols-3 gap-2.5" aria-hidden>
+          {["vanilla", "kala-jamun", "pista"].map((c) => <StudioTile key={c} p={{ slug: c }} />)}
         </div>
         <p className="mt-6 font-serif text-3xl">No orders yet.</p>
         <p className="mx-auto mt-2 max-w-sm text-[14.5px] text-ink/55">Your first tub is a few taps away. Orders you place will show here with live tracking and invoices.</p>
@@ -175,7 +169,7 @@ function Orders({ orders }: { orders: Order[] }) {
         {orders.map((o) => {
           const qty = o.items.reduce((n, i) => n + i.qty, 0);
           return (
-            <li key={o._id} className="overflow-hidden rounded-[24px] border border-ink/10 bg-surface shadow-[0_20px_40px_-34px_rgba(36,18,61,0.6)] transition hover:border-ink/20">
+            <li key={o._id} className="overflow-hidden rounded-xl border border-ink/10 bg-surface shadow-[0_20px_40px_-34px_rgba(0,0,0,0.6)] transition hover:border-ink/20">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/8 bg-ink/[0.025] px-5 py-3.5 sm:px-6">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-ink/55">
                   <span className="font-bold tracking-wider text-ink">{o.orderNo}</span>
@@ -199,7 +193,7 @@ function Orders({ orders }: { orders: Order[] }) {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/account/orders/${o._id}`} className="btn-primary !py-2.5">Track order <ChevronRight size={15} /></Link>
-                  {o.paymentStatus === "paid" && <Link href={`/account/orders/${o._id}/invoice`} className="btn-ghost !py-2.5"><FileText size={14} /> Invoice</Link>}
+                  {hasInvoice(o) && <a href={invoiceUrl(o._id)} download className="btn-ghost !py-2.5"><FileText size={14} /> Download invoice</a>}
                   <button onClick={() => reorder(o)} className="btn-ghost !py-2.5"><RotateCcw size={14} /> Reorder</button>
                 </div>
               </div>
@@ -220,16 +214,20 @@ function Addresses({ initial }: { initial: Addr[] }) {
     if (!edit) return;
     setErr("");
     const { _id, ...body } = edit;
-    const r = await fetch(_id ? `/api/addresses/${_id}` : "/api/addresses", { method: _id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const j = await r.json();
-    if (!r.ok) return setErr(j.error);
+    const r = await fetch(_id ? `/api/addresses/${_id}` : "/api/addresses", { method: _id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (!r?.ok) return setErr(j.error || "Couldn't save the address. Please try again.");
     const fresh = await fetch("/api/addresses").then((x) => x.json());
     setList(fresh.addresses);
     setEdit(null);
   }
   async function del(id: string) {
-    await fetch(`/api/addresses/${id}`, { method: "DELETE" });
-    setList(list.filter((a) => a._id !== id));
+    if (!confirm("Delete this address?")) return;
+    setErr("");
+    const r = await fetch(`/api/addresses/${id}`, { method: "DELETE" }).catch(() => null);
+    if (!r?.ok) return setErr("Couldn't delete the address. Please try again.");
+    setList((cur) => cur.filter((a) => a._id !== id));
+    if (edit?._id === id) setEdit(null);
   }
   const f = (k: keyof Addr, label: string, full = false) => (
     <div className={full ? "sm:col-span-2" : ""}>
@@ -240,13 +238,14 @@ function Addresses({ initial }: { initial: Addr[] }) {
   return (
     <div>
       <SectionHead title="Saved addresses" sub="Used at checkout so you never type them twice." />
+      {err && !edit && <p className="mb-4 flex items-center gap-2 rounded-xl bg-berry/[0.06] px-4 py-3 text-sm text-berry"><AlertCircle size={15} /> {err}</p>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {list.map((a) => {
           const Ic = /office|work/i.test(a.label ?? "") ? Briefcase : /home/i.test(a.label ?? "") ? Home : MapPin;
           return (
-            <div key={a._id} className="flex flex-col rounded-[24px] border border-ink/10 bg-surface p-6 shadow-[0_20px_40px_-34px_rgba(36,18,61,0.6)]">
+            <div key={a._id} className="flex flex-col rounded-xl border border-ink/10 bg-surface p-6 shadow-[0_20px_40px_-34px_rgba(0,0,0,0.6)]">
               <div className="flex items-center gap-3">
-                <span className="grid size-10 place-items-center rounded-full bg-violet/10 text-toffee"><Ic size={18} /></span>
+                <span className="grid size-10 place-items-center rounded-full bg-ink/8 text-toffee"><Ic size={18} /></span>
                 <p className="font-serif text-xl">{a.label || "Address"}</p>
               </div>
               <p className="mt-4 text-[14px] font-semibold">{a.name} <span className="font-normal text-ink/50">· {a.mobile}</span></p>
@@ -259,7 +258,7 @@ function Addresses({ initial }: { initial: Addr[] }) {
           );
         })}
         {!edit && (
-          <button onClick={() => setEdit(BLANK)} className="group grid min-h-52 place-items-center rounded-[24px] border-2 border-dashed border-ink/15 text-[14px] font-semibold text-ink/60 transition hover:border-toffee/50 hover:bg-toffee/[0.04] hover:text-toffee">
+          <button onClick={() => setEdit(BLANK)} className="group grid min-h-52 place-items-center rounded-xl border-2 border-dashed border-ink/15 text-[14px] font-semibold text-ink/60 transition hover:border-toffee/50 hover:bg-toffee/[0.04] hover:text-toffee">
             <span className="flex flex-col items-center gap-3">
               <span className="grid size-12 place-items-center rounded-full bg-ink/5 transition group-hover:bg-toffee group-hover:text-white"><Plus size={20} /></span>
               Add a new address
@@ -268,7 +267,7 @@ function Addresses({ initial }: { initial: Addr[] }) {
         )}
       </div>
       {edit && (
-        <form onSubmit={save} className="mt-6 grid gap-4 rounded-[24px] border border-ink/10 bg-surface p-6 shadow-[0_20px_40px_-30px_rgba(36,18,61,0.6)] sm:grid-cols-2 sm:p-8">
+        <form onSubmit={save} className="mt-6 grid gap-4 rounded-xl border border-ink/10 bg-surface p-6 shadow-[0_20px_40px_-30px_rgba(0,0,0,0.6)] sm:grid-cols-2 sm:p-8">
           <h3 className="font-serif text-2xl sm:col-span-2">{edit._id ? "Edit address" : "New address"}</h3>
           {f("label", "Label (Home, Office…)")}{f("name", "Recipient name")}{f("mobile", "Mobile")}{f("pincode", "PIN code")}{f("house", "House / flat no.")}{f("street", "Street")}{f("area", "Area")}{f("city", "City")}{f("district", "District")}{f("state", "State")}{f("landmark", "Landmark", true)}
           {err && <p className="flex items-center gap-2 rounded-xl bg-berry/[0.06] px-4 py-3 text-sm text-berry sm:col-span-2"><AlertCircle size={15} /> {err}</p>}
@@ -304,9 +303,9 @@ function Profile({ user }: { user: SessionUser }) {
       {msg && <p className="mb-4 flex items-center gap-2 rounded-xl border border-toffee/20 bg-toffee/[0.06] px-4 py-3 text-[14px] text-toffee" role="status"><CheckCircle2 size={16} /> {msg}</p>}
 
       {/* the essentials */}
-      <div className="overflow-hidden rounded-[24px] border border-ink/10 bg-surface shadow-[0_20px_40px_-34px_rgba(36,18,61,0.6)]">
+      <div className="overflow-hidden rounded-xl border border-ink/10 bg-surface shadow-[0_20px_40px_-34px_rgba(0,0,0,0.6)]">
         <div className="flex items-center justify-between gap-3 border-b border-ink/8 px-5 py-4 sm:px-6">
-          <h2 className="font-serif text-[22px] font-[440]">Your profile</h2>
+          <h2 className="font-serif text-[22px] font-medium">Your profile</h2>
           {!editing && (
             <button onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-toffee transition hover:bg-toffee/10">
               <Pencil size={13} /> Edit
@@ -359,7 +358,7 @@ function Profile({ user }: { user: SessionUser }) {
       <AnimatePresence initial={false}>
         {more && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
-            <div className="mt-4 divide-y divide-ink/8 overflow-hidden rounded-[24px] border border-ink/10 bg-surface">
+            <div className="mt-4 divide-y divide-ink/8 overflow-hidden rounded-xl border border-ink/10 bg-surface">
               <div className={clsx(row, "flex-wrap")}>
                 <ShieldCheck size={18} className="shrink-0 text-ink/40" />
                 <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">Email verification</p><p className="text-[13px] text-ink/55">{user.emailVerified ? "Your email is verified." : "Verify to get order updates by email."}</p></div>

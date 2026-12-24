@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Check, Heart, Minus, Plus, Search, X } from "lucide-react";
@@ -7,17 +8,11 @@ import clsx from "clsx";
 import type { ProductDTO, Variant } from "@/lib/types";
 import { inr } from "@/lib/site";
 import { useCart, useToast, useWishlist } from "@/lib/store";
-import { flavourTheme } from "@/lib/flavour-theme";
-import { TubArt } from "../TubArt";
-import { SIZES, cutout, type SizeKey } from "../home/useQuickAdd";
-import { PackShot } from "./PackShot";
+import { flyToCart } from "../fx/fly";
+import { SIZES, type SizeKey } from "../home/useQuickAdd";
+import { StudioHero, StudioTile } from "../studio/Studio";
 import { SoldOutStamp, NotifyWhenBack } from "./SoldOut";
 
-const RANGES = [
-  { key: "classic", name: "Classic", note: "the ones everyone grew up on" },
-  { key: "dry-fruits", name: "Dry Fruits", note: "for the ones who pick out the nuts" },
-  { key: "natural-fruits", name: "Natural Fruits", note: "real pulp, nothing pretending" },
-] as const;
 const ALIAS: Record<string, string> = { premium: "dry-fruits", special: "natural-fruits" };
 const rangeOf = (p: ProductDTO) => ALIAS[p.category ?? ""] ?? p.category ?? "";
 
@@ -32,8 +27,9 @@ const sizeLabel = (k: SizeKey) => SIZES.find((s) => s.key === k)!.short;
 
 type Sort = "" | "price-asc" | "price-desc" | "popular";
 
-export function MenuBoard({ products, initial }: { products: ProductDTO[]; initial: { category?: string; q?: string; sort?: string; availability?: string } }) {
+export function MenuBoard({ products, ranges, initial }: { products: ProductDTO[]; ranges: { slug: string; name: string; description?: string }[]; initial: { category?: string; q?: string; sort?: string; availability?: string } }) {
   const reduce = useReducedMotion();
+  const RANGES = useMemo(() => ranges.map((r) => ({ key: r.slug, name: r.name, note: r.description ?? "" })), [ranges]);
   const [range, setRange] = useState<string>(RANGES.some((r) => r.key === (ALIAS[initial.category ?? ""] ?? initial.category)) ? (ALIAS[initial.category!] ?? initial.category!) : "all");
   const [size, setSize] = useState<SizeKey>(SIZE_FROM_CATEGORY[initial.category ?? ""] ?? "cup");
   const [q, setQ] = useState(initial.q ?? "");
@@ -94,66 +90,42 @@ export function MenuBoard({ products, initial }: { products: ProductDTO[]; initi
   return (
     <>
       {/* ---------- header ---------- */}
-      <section className="paper relative overflow-hidden pb-10 pt-32 md:pt-40">
-        <div className="container-x">
-          <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
-            <div>
-              <p className="eyebrow !text-toffee">The menu · {products.length} flavours</p>
-              <h1 className="mt-5 text-[clamp(2.6rem,5.8vw,5.2rem)] font-[430] leading-[0.98] tracking-[-0.035em] text-ink">
-                Pick a flavour.{" "}
-                <em className="font-[360] text-toffee" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>
-                  Then pick how much.
-                </em>
-              </h1>
-            </div>
-            <p className="max-w-md text-[16px] leading-relaxed text-ink/70 lg:justify-self-end">
-              Every flavour comes in a 100 ml cup, a 1 litre family pack and a 4 litre party tub. Choose a size below and the whole menu
-              shows that price.
-            </p>
-          </div>
+      <StudioHero title={`${products.length} flavours, three sizes`} intro="Every flavour comes in a 100 ml cup, a 1 litre family tub and a 4 litre carton. Choose a size below to see its price." />
 
-          {/* range tabs */}
-          <LayoutGroup id="ranges">
-            <div className="no-scrollbar -mx-5 mt-12 flex gap-1 overflow-x-auto border-b border-ink/15 px-5 sm:mx-0 sm:px-0" role="tablist" aria-label="Flavour range">
-              {[{ key: "all", name: "Everything" }, ...RANGES].map((r) => {
-                const on = range === r.key;
-                return (
-                  <button
-                    key={r.key}
-                    role="tab"
-                    aria-selected={on}
-                    onClick={() => setRange(r.key)}
-                    className={clsx("relative shrink-0 px-4 pb-4 pt-2 font-serif text-[clamp(1.15rem,2vw,1.6rem)] tracking-[-0.015em] transition-colors", on ? "text-ink" : "text-ink/45 hover:text-ink/80")}
-                  >
-                    {r.name}
-                    <sup className="ml-1 font-sans text-[11px] font-semibold text-toffee">{counts[r.key] ?? 0}</sup>
-                    {on && <motion.span layoutId="range-underline" className="absolute inset-x-3 -bottom-px h-[3px] rounded-full bg-ink" />}
-                  </button>
-                );
-              })}
-            </div>
-          </LayoutGroup>
-        </div>
-      </section>
+      {/* range tabs */}
+      <div className="bg-butter text-ink">
+        <LayoutGroup id="ranges">
+          <div className="container-x no-scrollbar flex gap-7 overflow-x-auto" role="tablist" aria-label="Flavour range">
+            {[{ key: "all", name: "Everything" }, ...RANGES].map((r) => {
+              const on = range === r.key;
+              return (
+                <button key={r.key} role="tab" aria-selected={on} onClick={() => setRange(r.key)} className={clsx("relative min-h-14 shrink-0 text-[17px] font-medium tracking-[-0.02em] transition-colors", on ? "text-ink" : "text-ink/65 hover:text-ink")}>
+                  {r.name} <span className="ml-0.5 text-[13.5px] text-ink/55">{counts[r.key] ?? 0}</span>
+                  {on && <motion.span layoutId="range-underline" className="absolute inset-x-0 bottom-0 h-0.5 bg-cta" />}
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
+      </div>
 
       {/* ---------- toolbar ---------- */}
       <div className="relative z-30 border-b border-ink/10 bg-butter/92 backdrop-blur-xl md:sticky md:top-[80px]">
         <div className="container-x flex flex-wrap items-center gap-3 py-3">
-          <div className="inline-flex rounded-full border border-ink/15 bg-card/60 p-1" role="group" aria-label="Pack size">
+          <div className="inline-flex rounded-lg border border-ink/15 bg-card/60 p-1" role="group" aria-label="Pack size">
             {SIZES.map((s) => (
               <button
                 key={s.key}
                 type="button"
                 onClick={() => setSize(s.key)}
                 aria-pressed={size === s.key}
-                className={clsx("relative rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors", size === s.key ? "text-butter" : "text-ink/60 hover:text-ink")}
+                className={clsx("relative min-h-10 rounded-md px-3.5 py-2 text-[13px] font-semibold transition-colors", size === s.key ? "text-butter" : "text-ink/60 hover:text-ink")}
               >
-                {size === s.key && <motion.span layoutId="size-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                {size === s.key && <motion.span layoutId="size-pill" className="absolute inset-0 rounded-md bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                 <span className="relative">{s.short}</span>
               </button>
             ))}
           </div>
-          <span className="hand hidden text-[22px] leading-none text-toffee md:inline">← {SIZE_NOTE[size]} prices</span>
 
           <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <label className="relative flex-1 sm:w-64 sm:flex-none">
@@ -163,10 +135,10 @@ export function MenuBoard({ products, initial }: { products: ProductDTO[]; initi
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search flavours"
                 aria-label="Search flavours"
-                className="w-full rounded-full border border-ink/15 bg-card/70 py-2.5 pl-9 pr-8 text-[14px] text-ink placeholder:text-ink/40 focus:border-ink focus:outline-none"
+                className="w-full rounded-lg border border-ink/15 bg-card py-2.5 pl-9 pr-8 text-[14px] text-ink placeholder:text-ink/40 focus:border-ink focus:outline-none"
               />
               {q && (
-                <button onClick={() => setQ("")} aria-label="Clear search" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink/50 hover:text-ink">
+                <button onClick={() => setQ("")} aria-label="Clear search" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink/70 hover:text-ink">
                   <X size={15} />
                 </button>
               )}
@@ -175,7 +147,7 @@ export function MenuBoard({ products, initial }: { products: ProductDTO[]; initi
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
               aria-label="Sort"
-              className="rounded-full border border-ink/15 bg-card/70 py-2.5 pl-3.5 pr-8 text-[13px] font-semibold text-ink focus:border-ink focus:outline-none"
+              className="rounded-lg border border-ink/15 bg-card py-2.5 pl-3.5 pr-8 text-[13px] font-semibold text-ink focus:border-ink focus:outline-none"
             >
               <option value="">Our order</option>
               <option value="price-asc">Price: low to high</option>
@@ -186,7 +158,7 @@ export function MenuBoard({ products, initial }: { products: ProductDTO[]; initi
               type="button"
               onClick={() => setInStock((v) => !v)}
               aria-pressed={inStock}
-              className={clsx("rounded-full border px-3.5 py-2.5 text-[13px] font-semibold transition-colors", inStock ? "border-ink bg-ink text-butter" : "border-ink/15 bg-card/70 text-ink/70 hover:text-ink")}
+              className={clsx("rounded-lg border px-3.5 py-2.5 text-[13px] font-semibold transition-colors", inStock ? "border-ink bg-ink text-butter" : "border-ink/15 bg-card/70 text-ink/70 hover:text-ink")}
             >
               In stock
             </button>
@@ -207,8 +179,8 @@ export function MenuBoard({ products, initial }: { products: ProductDTO[]; initi
           )}
 
           {visible.length === 0 ? (
-            <div className="rounded-[28px] border border-dashed border-ink/25 py-20 text-center">
-              <p className="hand text-[34px] text-toffee">nothing in the freezer by that name…</p>
+            <div className="rounded-xl border border-dashed border-ink/25 py-20 text-center">
+              <p className="text-[22px] font-medium">No flavour by that name</p>
               <p className="mt-2 text-[15px] text-ink/60">Try another flavour, or clear the filters.</p>
               <button onClick={reset} className="pill-dark mt-6">Show everything</button>
             </div>
@@ -217,12 +189,12 @@ export function MenuBoard({ products, initial }: { products: ProductDTO[]; initi
               <div key={g.key} className={clsx(grouped && "mt-14 first:mt-4")}>
                 {grouped && (
                   <div className="mb-7 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-ink/12 pb-4">
-                    <h2 className="text-[clamp(1.8rem,3vw,2.5rem)] font-[440] tracking-[-0.025em]">{g.title}</h2>
-                    {g.note && <p className="hand text-[24px] leading-none text-toffee">{g.note}</p>}
-                    <span className="ml-auto text-[13px] font-semibold text-ink/45">{g.items.length} flavours</span>
+                    <h2 className="text-[clamp(1.8rem,3vw,2.5rem)] font-medium tracking-[-0.025em]">{g.title}</h2>
+                    {g.note && <p className="text-[15.5px] text-ink/65">{g.note}</p>}
+                    <span className="ml-auto text-[13px] font-semibold text-ink/70">{g.items.length} flavours</span>
                   </div>
                 )}
-                <motion.ul layout={!reduce} className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5">
+                <motion.ul layout={!reduce} className="grid grid-cols-2 gap-x-3.5 gap-y-9 sm:grid-cols-3 sm:gap-x-4 xl:grid-cols-6">
                   <AnimatePresence initial={false} mode="popLayout">
                     {g.items.map((p, i) => (
                       <FlavourCard key={p._id} p={p} index={i} size={size} onOpen={() => setOpen(p)} />
@@ -234,7 +206,7 @@ export function MenuBoard({ products, initial }: { products: ProductDTO[]; initi
           )}
 
           {products.some((p) => p.isPlaceholder) && (
-            <p className="mt-14 text-center text-[13px] text-ink/50">Sample listings. Real prices and stock appear once the shop is connected to the database.</p>
+            <p className="mt-14 text-center text-[13px] text-ink/70">Sample listings. Real prices and stock appear once the shop is connected to the database.</p>
           )}
         </div>
       </section>
@@ -245,19 +217,6 @@ export function MenuBoard({ products, initial }: { products: ProductDTO[]; initi
 }
 
 /* ------------------------------------------------------------------ */
-
-function Art({ p, size, className }: { p: ProductDTO; size: SizeKey; className?: string }) {
-  // 1 L and 4 L show the shared family tub / bulk box (no label on the photo); 100 ml shows the flavour's own cup.
-  if (size !== "cup") return <PackShot pack={size} name={p.name} slug={p.slug} accent={p.accent} className={className} />;
-  const img = cutout(p);
-  if (img)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={img} alt="" className={clsx("object-contain", className)} />;
-  if (p.images?.[0])
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={p.images[0]} alt="" className={clsx("rounded-[18px] object-cover", className)} />;
-  return <TubArt theme={flavourTheme(p.slug, p.accent)} name={p.name} size={sizeLabel(size)} className={className} />;
-}
 
 function useAdd() {
   const add = useCart((s) => s.add);
@@ -295,7 +254,7 @@ function Wish({ p, className }: { p: ProductDTO; className?: string }) {
       }}
       aria-label={on ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
       aria-pressed={on}
-      className={clsx("grid size-9 place-items-center rounded-full bg-card/80 backdrop-blur transition hover:scale-105", className)}
+      className={clsx("grid size-9 place-items-center rounded-full bg-deep/55 backdrop-blur transition hover:scale-105", className)}
     >
       <Heart size={15} className={on ? "fill-berry text-berry" : "text-ink/60"} />
     </button>
@@ -306,7 +265,6 @@ function FlavourCard({ p, index, size, onOpen }: { p: ProductDTO; index: number;
   const reduce = useReducedMotion();
   const add = useAdd();
   const [added, setAdded] = useState(false);
-  const theme = flavourTheme(p.slug, p.accent, index);
   const v = variantFor(p, size);
   const out = !v || v.stock <= 0;
   const low = v && v.stock > 0 && v.stock <= (v.lowStockThreshold ?? 5);
@@ -321,19 +279,15 @@ function FlavourCard({ p, index, size, onOpen }: { p: ProductDTO; index: number;
       className="group relative"
     >
       <button type="button" onClick={onOpen} className="block w-full text-left" aria-label={`${p.name}: see sizes and details`}>
-        <div className="relative aspect-square overflow-hidden rounded-[20px]" style={{ background: theme.bg }}>
-          <div
-            aria-hidden
-            className="absolute inset-x-[10%] bottom-[8%] top-[22%] rounded-[48%_52%_46%_54%/55%_50%_50%_45%] bg-white/35 transition-transform duration-700 ease-[var(--ease-silk)] group-hover:scale-110"
-          />
-          <Art p={p} size={size} className="absolute inset-x-[16%] bottom-[6%] top-[9%] m-auto h-[85%] w-[68%] transition-transform duration-700 ease-[var(--ease-silk)] group-hover:-translate-y-2 group-hover:-rotate-2" />
+        <div className="relative overflow-hidden rounded-md">
+          <StudioTile p={p} pack={size} photo={v?.image} />
           {out && <SoldOutStamp />}
           {!out && (low || p.isPlaceholder) && (
-            <span className={clsx("absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em]", out ? "bg-ink text-butter" : low ? "bg-mango text-ink" : "bg-card/80 text-ink/70")}>
+            <span className={clsx("absolute left-3 top-3 rounded-full px-2.5 py-1 text-[13px] font-bold ", out ? "bg-ink text-butter" : low ? "bg-mango text-oncta" : "bg-card/80 text-ink/70")}>
               {low ? `Only ${v!.stock} left` : "Sample"}
             </span>
           )}
-          <span className="absolute inset-x-3 bottom-3 hidden translate-y-2 rounded-full bg-card/85 py-2 text-center text-[12px] font-semibold text-ink opacity-0 backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 md:block">
+          <span className="absolute inset-x-3 bottom-3 hidden translate-y-2 rounded-md bg-deep/75 py-2 text-center text-[13.5px] font-semibold text-ink opacity-0 backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 md:block">
             See sizes &amp; details
           </span>
         </div>
@@ -342,8 +296,8 @@ function FlavourCard({ p, index, size, onOpen }: { p: ProductDTO; index: number;
 
       <div className="mt-3 flex items-start justify-between gap-2 px-0.5">
         <div className="min-w-0">
-          <h3 className="truncate font-serif text-[16.5px] font-[460] leading-tight tracking-[-0.01em]">{p.name}</h3>
-          <p className="mt-1 text-[13px] text-ink/55">
+          <h3 className="font-serif text-[19px] font-medium leading-[1.05] tracking-[-0.02em]">{p.name}</h3>
+          <p className="mt-1 text-[13px] text-ink/70">
             {sizeLabel(size)}
             {v && (
               <>
@@ -360,23 +314,24 @@ function FlavourCard({ p, index, size, onOpen }: { p: ProductDTO; index: number;
         <button
           type="button"
           disabled={out}
-          onClick={() => {
+          onClick={(e) => {
             if (v && add(p, v)) {
+              flyToCart(e.currentTarget.closest("li"));
               setAdded(true);
               setTimeout(() => setAdded(false), 1300);
             }
           }}
           aria-label={out ? `${p.name} ${sizeLabel(size)} is sold out` : `Add ${p.name} ${sizeLabel(size)} to cart`}
           className={clsx(
-            "grid size-9 shrink-0 place-items-center rounded-full transition-all duration-300",
-            added ? "bg-leaf text-butter" : "bg-ink text-butter hover:scale-105 hover:bg-black",
+            "grid size-11 shrink-0 place-items-center rounded-lg transition-colors duration-300",
+            added ? "bg-leaf text-butter" : "bg-cta text-oncta hover:bg-white",
             out && "cursor-not-allowed opacity-30"
           )}
         >
           {added ? <Check size={17} /> : <Plus size={17} />}
         </button>
       </div>
-      {p.shortDescription && <p className="mt-1 line-clamp-2 hidden px-0.5 text-[12.5px] leading-snug text-ink/55 sm:block">{p.shortDescription}</p>}
+      {p.shortDescription && <p className="mt-1 line-clamp-2 hidden px-0.5 text-[13.5px] leading-snug text-ink/70 sm:block">{p.shortDescription}</p>}
     </motion.li>
   );
 }
@@ -386,13 +341,13 @@ function FlavourCard({ p, index, size, onOpen }: { p: ProductDTO; index: number;
 function FlavourSheet({ p, startSize, onClose }: { p: ProductDTO; startSize: SizeKey; onClose: () => void }) {
   const reduce = useReducedMotion();
   const add = useAdd();
+  const router = useRouter();
   const setCartOpen = useCart((s) => s.setOpen);
   const [size, setSize] = useState<SizeKey>(startSize);
   const [qty, setQty] = useState(1);
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-  const theme = flavourTheme(p.slug, p.accent);
   const v = variantFor(p, size);
   const out = !v || v.stock <= 0;
   const max = Math.max(1, Math.min(v?.stock ?? 1, 50));
@@ -415,19 +370,18 @@ function FlavourSheet({ p, startSize, onClose }: { p: ProductDTO; startSize: Siz
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center md:items-center" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-      <motion.div className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+      <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.div
         initial={reduce ? { opacity: 0 } : { y: 60, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="relative grid max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-[28px] bg-butter text-ink shadow-2xl md:grid-cols-[1fr_1.05fr] md:rounded-[28px]"
+        className="relative grid max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-xl bg-surface text-ink shadow-2xl md:grid-cols-[1fr_1.05fr] md:rounded-xl"
       >
-        <div className="relative flex min-h-[260px] items-center justify-center p-6 md:min-h-[480px]" style={{ background: theme.bg }}>
-          <div aria-hidden className="absolute inset-[12%] rounded-[48%_52%_46%_54%/55%_50%_50%_45%] bg-white/35" />
+        <div className="relative min-h-[300px] overflow-hidden md:min-h-[520px]">
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={size} className="relative h-[230px] w-[200px] md:h-[400px] md:w-[350px]" initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-              <Art p={p} size={size} className="size-full" />
+            <motion.div key={size} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+              <StudioTile cover p={p} pack={size} photo={v?.image} alt={`${p.name}, ${sizeLabel(size)}`} eager />
             </motion.div>
           </AnimatePresence>
           {out && <SoldOutStamp key={size} size="lg" note="in this size" />}
@@ -443,10 +397,10 @@ function FlavourSheet({ p, startSize, onClose }: { p: ProductDTO; startSize: Siz
               </button>
             </div>
           </div>
-          <h2 id="sheet-title" className="mt-3 text-[clamp(2rem,3.6vw,2.9rem)] font-[440] leading-[1.02] tracking-[-0.03em]">{p.name}</h2>
+          <h2 id="sheet-title" className="mt-3 text-[clamp(2rem,3.6vw,2.9rem)] font-medium leading-[1.02] tracking-[-0.03em]">{p.name}</h2>
           {p.shortDescription && <p className="mt-3 text-[15.5px] leading-relaxed text-ink/70">{p.shortDescription}</p>}
 
-          <p className="mt-7 text-[12px] font-semibold uppercase tracking-[0.16em] text-ink/55">Choose a size</p>
+          <p className="mt-7 text-[13.5px] font-semibold text-ink/70">Choose a size</p>
           <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Pack size">
             {SIZES.map((s) => {
               const sv = variantFor(p, s.key);
@@ -462,16 +416,16 @@ function FlavourSheet({ p, startSize, onClose }: { p: ProductDTO; startSize: Siz
                   className={clsx("rounded-2xl border px-3 py-3 text-left transition-colors", on ? "border-ink bg-ink text-butter" : "border-ink/15 bg-card/60 hover:border-ink/40")}
                 >
                   <span className="block text-[15px] font-bold">{s.short}</span>
-                  <span className={clsx("block text-[12px]", on ? "text-butter/70" : "text-ink/55")}>{soldOut ? "sold out" : sv ? inr(sv.price) : "—"}</span>
+                  <span className={clsx("block text-[13.5px]", on ? "text-butter/70" : "text-ink/70")}>{soldOut ? "sold out" : sv ? inr(sv.price) : "—"}</span>
                 </button>
               );
             })}
           </div>
-          <p className="hand mt-2 text-[22px] text-toffee">{SIZE_NOTE[size]}</p>
+          <p className="mt-2 text-[14.5px] text-ink/65">{SIZE_NOTE[size]}</p>
 
           <div className="mt-auto pt-6">
             <div className="flex items-center gap-3">
-              <div className="inline-flex items-center rounded-full border border-ink/15 bg-card/70">
+              <div className="inline-flex items-center rounded-lg border border-ink/15 bg-card/70">
                 <button onClick={() => setQty((n) => Math.max(1, n - 1))} disabled={qty <= 1 || out} aria-label="One less" className="grid size-11 place-items-center disabled:opacity-30">
                   <Minus size={15} />
                 </button>
@@ -489,11 +443,14 @@ function FlavourSheet({ p, startSize, onClose }: { p: ProductDTO; startSize: Siz
                     setCartOpen(true);
                   }
                 }}
-                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-ink px-5 py-3.5 text-[14px] font-semibold text-butter transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-cta px-5 py-3.5 text-[14px] font-semibold text-oncta transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {out ? "Sold out in this size" : <>Add to cart · {inr((v?.price ?? 0) * qty)}</>}
               </button>
             </div>
+            {!out && (
+              <button type="button" onClick={() => { if (v && add(p, v, qty)) { onClose(); router.push("/checkout"); } }} className="mt-3 w-full rounded-lg border border-ink/25 py-3.5 text-[14px] font-semibold transition hover:border-ink">Buy Now</button>
+            )}
             {out && !p.isPlaceholder && <NotifyWhenBack productId={p._id} name={p.name} className="mt-4" />}
             <Link href={`/products/${p.slug}`} className="mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold underline decoration-ink/25 underline-offset-[6px] hover:decoration-ink">
               Ingredients, storage &amp; full details <ArrowUpRight size={14} />

@@ -73,6 +73,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   }
 }
 
+export const TRADE_ROLES: Role[] = ["retailer", "distributor"];
 export const ADMIN_ROLES: Role[] = ["super_admin", "admin", "order_manager", "content_manager"];
 
 /** Which admin roles may use each admin module. */
@@ -89,6 +90,10 @@ export const PERMISSIONS: Record<string, Role[]> = {
   settings: ["super_admin"],
   customers: ["super_admin", "admin", "order_manager"],
   notifications: ["super_admin", "admin"],
+  trade: ["super_admin", "admin"],
+  payments: ["super_admin", "admin"],
+  reviews: ["super_admin", "admin", "content_manager"],
+  audit: ["super_admin"],
 };
 
 export function can(role: Role | undefined, module: keyof typeof PERMISSIONS | string) {

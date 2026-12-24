@@ -11,6 +11,7 @@ import { ItemThumb } from "@/components/shop/ItemThumb";
 import { QtyStepper, FreeDeliveryBar, Suggestions } from "@/components/shop/CartBits";
 import { DeliveryBillRows } from "@/components/shop/DeliveryBillRows";
 import type { BillSource } from "@/lib/delivery-fee";
+import { StudioTile } from "@/components/studio/Studio";
 
 type Quote = BillSource & { subtotal: number; discount: number; deliveryFee: number; total: number; couponCode?: string; minOrderWarning?: string; delivery?: { serviceable: boolean } | null };
 
@@ -77,7 +78,7 @@ export default function CartPage() {
       <div className="container-x max-w-[1180px]">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-serif text-[clamp(2rem,4vw,3rem)] font-[440] leading-none tracking-[-0.025em]">Your cart</h1>
+            <h1 className="font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-none tracking-[-0.025em]">Your cart</h1>
             <p className="mt-2 text-[14px] text-ink/55">{items.length ? `${count} item${count > 1 ? "s" : ""} · kept frozen all the way to your door` : "Nothing added yet"}</p>
           </div>
           {items.length > 0 && (
@@ -86,14 +87,11 @@ export default function CartPage() {
         </div>
 
         {!items.length ? (
-          <div className="mx-auto mt-14 max-w-lg rounded-[28px] border border-ink/10 bg-surface p-10 text-center">
-            <div className="flex justify-center -space-x-5">
-              {["vanilla", "kala-jamun", "pista"].map((c, n) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={c} src={`/images/cups/${c}.webp`} alt="" className={`h-28 w-auto drop-shadow-xl ${["-rotate-6", "z-10 h-32", "rotate-6"][n]}`} />
-              ))}
+          <div className="mx-auto mt-14 max-w-lg rounded-xl border border-ink/10 bg-surface p-10 text-center">
+            <div className="mx-auto grid max-w-[420px] grid-cols-3 gap-2.5" aria-hidden>
+              {["vanilla", "kala-jamun", "pista"].map((c) => <StudioTile key={c} p={{ slug: c }} />)}
             </div>
-            <p className="mt-6 font-serif text-2xl font-[440]">Your cart is empty</p>
+            <p className="mt-6 font-serif text-2xl font-medium">Your cart is empty</p>
             <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink/60">Every flavour comes in a 100 ml cup, a 1 L family tub and a 4 L party tub.</p>
             <Link href="/products" className="btn-primary mt-7">Browse flavours <ArrowRight size={15} /></Link>
           </div>
@@ -101,13 +99,13 @@ export default function CartPage() {
           <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_380px] lg:gap-8">
             {/* ---------- left: delivery, items, add-ons ---------- */}
             <div className="min-w-0 space-y-5">
-              <div className="rounded-[22px] border border-ink/10 bg-card p-4 sm:p-5">
+              <div className="rounded-xl border border-ink/10 bg-card p-4 sm:p-5">
                 <PincodeCheck compact onResult={(p, r) => setPin(r.serviceable ? p : undefined)} />
               </div>
               <FreeDeliveryBar subtotal={sub} />
 
-              <div className="rounded-[22px] border border-ink/10 bg-card">
-                <div className="flex items-center justify-between border-b border-ink/8 px-5 py-3.5 text-[12px] font-bold uppercase tracking-[0.14em] text-ink/45">
+              <div className="rounded-xl border border-ink/10 bg-card">
+                <div className="flex items-center justify-between border-b border-ink/8 px-5 py-3.5 text-[12px] font-bold text-ink/45">
                   <span>Items</span><span>Amount</span>
                 </div>
                 <ul className="divide-y divide-ink/8 px-5">
@@ -134,12 +132,12 @@ export default function CartPage() {
                 </ul>
               </div>
 
-              <Suggestions title="Complete your treat" className="rounded-[22px] border border-ink/10 bg-card p-5" />
+              <Suggestions title="Complete your treat" className="rounded-xl border border-ink/10 bg-card p-5" />
             </div>
 
             {/* ---------- right: bill ---------- */}
             <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
-              <div className="rounded-[22px] border border-ink/10 bg-card p-5">
+              <div className="rounded-xl border border-ink/10 bg-card p-5">
                 {applied && quote?.couponCode ? (
                   <div className="flex items-center justify-between gap-3">
                     <p className="flex items-center gap-2 text-[14px]"><Tag size={16} className="text-leaf" /> <b>{quote.couponCode}</b> applied</p>
@@ -149,15 +147,15 @@ export default function CartPage() {
                   <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setApplied(coupon.trim().toUpperCase() || undefined); }}>
                     <div className="relative flex-1">
                       <Tag size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/40" />
-                      <input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="Coupon code" className="field !rounded-full !py-2.5 !pl-10 uppercase placeholder:normal-case" aria-label="Coupon code" />
+                      <input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="Coupon code" className="field !rounded-full !py-2.5 !pl-10 placeholder:normal-case" aria-label="Coupon code" />
                     </div>
-                    <button className="rounded-full border border-toffee/40 px-5 text-[13px] font-bold text-toffee transition hover:bg-toffee hover:text-white">Apply</button>
+                    <button className="rounded-lg border border-toffee/40 px-5 text-[13px] font-bold text-toffee transition hover:bg-toffee hover:text-oncta">Apply</button>
                   </form>
                 )}
                 {err && <p className="mt-2 text-[13px] text-berry" role="alert">{err}</p>}
               </div>
 
-              <div className="rounded-[22px] border border-ink/10 bg-card p-5">
+              <div className="rounded-xl border border-ink/10 bg-card p-5">
                 <h2 className="font-sans text-[15px] font-bold">Bill details</h2>
                 <dl className="mt-4 space-y-2.5 text-[14px]">
                   <div className="flex justify-between"><dt className="text-ink/65">Item total</dt><dd className="tabular-nums">{inr(quote?.subtotal ?? sub)}</dd></div>
@@ -177,7 +175,7 @@ export default function CartPage() {
                 {blocked ? (
                   <p className="mt-4 rounded-xl bg-berry/[0.07] p-3.5 text-[13px] text-berry">{loc.result?.message || "We can't deliver to this location yet."} Change the delivery location to continue.</p>
                 ) : (
-                  <Link href={checkoutHref} className="mt-5 hidden w-full items-center justify-center gap-2 rounded-full bg-ink py-4 text-[15px] font-semibold text-butter transition hover:bg-black lg:flex">
+                  <Link href={checkoutHref} className="mt-5 hidden w-full items-center justify-center gap-2 rounded-full bg-cta py-4 text-[15px] font-semibold text-oncta transition hover:bg-white lg:flex">
                     Proceed to checkout <ArrowRight size={16} />
                   </Link>
                 )}

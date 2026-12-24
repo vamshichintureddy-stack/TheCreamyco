@@ -13,6 +13,8 @@ export async function connectDB() {
       dbName: process.env.MONGODB_DB || "thecreamyco",
       bufferCommands: false,
       serverSelectionTimeoutMS: 8000,
+      // DB_AUTO_INDEX=off previews the site without creating new collections or indexes in the database it is pointed at.
+      ...(process.env.DB_AUTO_INDEX === "off" && { autoIndex: false, autoCreate: false }),
     });
   }
   try {

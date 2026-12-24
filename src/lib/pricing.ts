@@ -7,8 +7,11 @@ import { computeDeliveryCharges, type DeliveryCharges } from "./delivery-fee";
 
 export type CartLine = { productId: string; sku: string; qty: number };
 
+/** Wholesale orders: this account's own prices, keyed "productId|sku". Packs without a price can't be ordered. */
+export type TradePricing = { prices: Map<string, number>; minUnits: number };
+
 /** Recalculates everything from the database. The client's prices are never used. */
-export async function quote(lines: CartLine[], pincode?: string, couponCode?: string, forOrder = false, lat?: number, lng?: number) {
+export async function quote(lines: CartLine[], pincode?: string, couponCode?: string, forOrder = false, lat?: number, lng?: number, trade?: TradePricing) {
   if (!lines.length) throw new HttpError(400, "Your cart is empty.");
   if (lines.some((l) => !Types.ObjectId.isValid(l.productId)))
     throw new HttpError(409, "Your cart has preview items from before the shop was connected. Please remove them and add the products again.");
@@ -22,13 +25,20 @@ export async function quote(lines: CartLine[], pincode?: string, couponCode?: st
     const qty = Math.max(1, Math.floor(Number(l.qty) || 1));
     if (qty > (v.stock ?? 0))
       throw new HttpError(409, `Only ${v.stock ?? 0} left of ${p.name} (${v.label}).`, { sku: v.sku, available: v.stock ?? 0 });
-    return { product: p._id, name: p.name, sku: v.sku, variantLabel: v.label, price: v.price, qty, lineTotal: v.price * qty };
+    const own = trade?.prices.get(`${l.productId}|${v.sku}`);
+    if (trade && !own) throw new HttpError(409, `${p.name} (${v.label}) doesn't have a wholesale price for your account yet. Please request one.`);
+    const price = own ?? v.price;
+    return { product: p._id, name: p.name, sku: v.sku, variantLabel: v.label, price, qty, lineTotal: price * qty };
   });
+  if (trade && forOrder) {
+    const units = items.reduce((n, i) => n + i.qty, 0);
+    if (units < trade.minUnits) throw new HttpError(400, `The minimum wholesale order is ${trade.minUnits} cartons. You have ${units}.`);
+  }
   const subtotal = items.reduce((s, i) => s + i.lineTotal, 0);
 
   let discount = 0;
   let appliedCoupon: string | undefined;
-  if (couponCode) {
+  if (couponCode && !trade) {
     const c = await Coupon.findOne({ code: couponCode.toUpperCase().trim(), active: true }).lean();
     const now = new Date();
     if (!c) throw new HttpError(400, "This discount code isn't valid.");

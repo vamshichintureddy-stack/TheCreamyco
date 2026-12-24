@@ -12,7 +12,7 @@ export default async function AccountOrder({ params }: { params: Promise<{ id: s
   return (
     <section className="paper min-h-screen pb-28 pt-32 md:pt-36">
       <div className="container-x">
-        <OrderView o={r.order} owner={r.owner} invoiceHref={`/account/orders/${id}/invoice`} />
+        <OrderView o={r.order} owner={r.owner} />
       </div>
     </section>
   );

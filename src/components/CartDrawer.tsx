@@ -8,6 +8,7 @@ import { inr } from "@/lib/site";
 import { PincodeCheck } from "./shop/PincodeCheck";
 import { ItemThumb } from "./shop/ItemThumb";
 import { QtyStepper, FreeDeliveryBar, Suggestions } from "./shop/CartBits";
+import { StudioTile } from "@/components/studio/Studio";
 
 export function CartDrawer() {
   const { items, open, setOpen, setQty, remove } = useCart();
@@ -30,7 +31,7 @@ export function CartDrawer() {
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[70]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-ink/45 backdrop-blur-[3px]" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-[3px]" onClick={() => setOpen(false)} />
           <motion.aside
             role="dialog"
             aria-modal="true"
@@ -39,12 +40,12 @@ export function CartDrawer() {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 34, stiffness: 320 }}
-            className="absolute inset-y-0 right-0 flex w-[min(440px,100vw)] bg-butter flex-col text-ink shadow-[-30px_0_60px_-30px_rgba(42,30,23,0.5)]"
+            className="absolute inset-y-0 right-0 flex w-[min(440px,100vw)] bg-butter flex-col text-ink shadow-[-30px_0_60px_-30px_rgba(0,0,0,0.5)]"
           >
             {/* header */}
             <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
               <div>
-                <h2 className="font-serif text-[24px] font-[460] leading-none tracking-[-0.02em]">Your cart</h2>
+                <h2 className="font-serif text-[24px] font-medium leading-none tracking-[-0.02em]">Your cart</h2>
                 <p className="mt-1 text-[12.5px] text-ink/55">{totalCount ? `${totalCount} item${totalCount > 1 ? "s" : ""} · ${inr(subtotal)}` : "Nothing added yet"}</p>
               </div>
               <button onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-full text-ink/60 transition hover:bg-ink/5 hover:text-ink" aria-label="Close cart">
@@ -54,13 +55,10 @@ export function CartDrawer() {
 
             {items.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-                <div className="flex items-end -space-x-4">
-                  {["vanilla", "kala-jamun", "mango"].map((c, n) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={c} src={`/images/cups/${c}.webp`} alt="" className={`h-24 w-auto drop-shadow-lg ${["-rotate-6", "z-10 h-28", "rotate-6"][n]}`} />
-                  ))}
+                <div className="mx-auto grid max-w-[420px] grid-cols-3 gap-2.5" aria-hidden>
+                  {["vanilla", "kala-jamun", "pista"].map((c) => <StudioTile key={c} p={{ slug: c }} />)}
                 </div>
-                <p className="mt-6 font-serif text-2xl font-[440]">Your cart is empty</p>
+                <p className="mt-6 font-serif text-2xl font-medium">Your cart is empty</p>
                 <p className="mt-2 max-w-xs text-[14px] leading-relaxed text-ink/60">Every flavour comes in a 100 ml cup, a 1 L family tub and a 4 L party tub.</p>
                 <Link href="/products" onClick={() => setOpen(false)} className="btn-primary mt-6">
                   Browse flavours <ArrowRight size={15} />
@@ -98,10 +96,10 @@ export function CartDrawer() {
                 <div className="border-t border-ink/10 bg-surface px-5 pb-5 pt-4">
                   <div className="flex items-baseline justify-between">
                     <span className="text-[14px] text-ink/65">Item total</span>
-                    <span className="font-serif text-[24px] font-[460] tabular-nums">{inr(subtotal)}</span>
+                    <span className="font-serif text-[24px] font-medium tabular-nums">{inr(subtotal)}</span>
                   </div>
                   <p className="text-[12px] text-ink/50">Delivery fee and coupons are applied at checkout.</p>
-                  <Link href="/checkout" onClick={() => setOpen(false)} className="mt-4 flex items-center justify-between rounded-2xl bg-ink px-5 py-3.5 text-butter transition hover:bg-black">
+                  <Link href="/checkout" onClick={() => setOpen(false)} className="mt-4 flex items-center justify-between rounded-lg bg-cta px-6 py-3.5 text-oncta  transition hover:-translate-y-0.5 hover:bg-[#ffc65c] active:translate-y-[5px] active:shadow-none">
                     <span className="text-left leading-tight"><span className="block text-[15px] font-bold tabular-nums">{inr(subtotal)}</span><span className="text-[11.5px] opacity-70">{totalCount} item{totalCount > 1 ? "s" : ""}</span></span>
                     <span className="inline-flex items-center gap-2 text-[15px] font-semibold">Checkout <ArrowRight size={16} /></span>
                   </Link>

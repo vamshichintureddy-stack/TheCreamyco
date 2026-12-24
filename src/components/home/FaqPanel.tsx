@@ -45,7 +45,7 @@ export function FaqPanel({ whatsapp, instagram, facebook }: { whatsapp: string; 
       <div className="container-x grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
         <div className="flex flex-col">
           <p className="eyebrow !text-toffee">Questions</p>
-          <h2 className="mt-4 text-[clamp(2rem,3.8vw,3.25rem)] font-[440] leading-[1.05] tracking-[-0.025em]">Before you order</h2>
+          <h2 className="mt-4 text-[clamp(2rem,3.8vw,3.25rem)] font-medium leading-[1.05] tracking-[-0.025em]">Before you order</h2>
           <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-ink/70">
             Anything else, message us on WhatsApp. A real person from the kitchen answers.
           </p>
@@ -78,7 +78,7 @@ export function FaqPanel({ whatsapp, instagram, facebook }: { whatsapp: string; 
                     aria-controls={`faq-${k}`}
                     className="flex w-full items-center justify-between gap-6 py-5 text-left"
                   >
-                    <span className="font-serif text-[19px] font-[460] leading-snug tracking-[-0.01em] md:text-[21px]">{f.q}</span>
+                    <span className="font-serif text-[19px] font-medium leading-snug tracking-[-0.01em] md:text-[21px]">{f.q}</span>
                     <motion.span animate={{ rotate: isOpen ? 45 : 0 }} className="grid size-8 shrink-0 place-items-center rounded-full border border-ink/20">
                       <Plus size={15} />
                     </motion.span>

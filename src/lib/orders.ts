@@ -2,6 +2,7 @@ import "server-only";
 import { Types } from "mongoose";
 import { connectDB } from "./db";
 import { Coupon, Order, Payment, Product, StockMovement, type OrderStatus } from "./models";
+import { assignInvoiceNo } from "./invoice";
 import { notifyAdminText, notifyPaidOrder, notifyStatus } from "./notify";
 
 export function newOrderNo() {
@@ -88,6 +89,7 @@ export async function markOrderPaid(args: { razorpayOrderId: string; paymentId: 
     notifyAdminText(`Stock issue on paid order ${o.orderNo}`, `<p>Payment was received but stock ran out before confirmation. Please contact the customer and refund if needed.</p>`);
   }
   await o.save();
+  await assignInvoiceNo(o._id);
   if (o.couponCode) await Coupon.updateOne({ code: o.couponCode }, { $inc: { used: 1 } });
   await notifyPaidOrder(o.toObject() as never).catch((e) => console.error("[notify]", e));
   return { ok: true as const, order: o, alreadyProcessed: false };
@@ -150,6 +152,7 @@ export async function confirmCodOrder(orderId: Types.ObjectId) {
   }
   o.stockDeducted = true;
   await o.save();
+  await assignInvoiceNo(o._id);
   if (o.couponCode) await Coupon.updateOne({ code: o.couponCode }, { $inc: { used: 1 } });
   await notifyPaidOrder(o.toObject() as never).catch((e) => console.error("[notify]", e));
   return { ok: true as const, order: o };

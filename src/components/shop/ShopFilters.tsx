@@ -20,7 +20,7 @@ export function ShopFilters({ flavours }: { flavours: string[] }) {
     start(() => router.push(`${pathname}?${p.toString()}`, { scroll: false }));
   };
   const active = (k: string, v: string) => sp.get(k) === v;
-  const chip = (on: boolean) => clsx("rounded-full border px-4 py-2 text-xs font-semibold transition", on ? "border-navy bg-navy text-ivory" : "border-navy/15 bg-card hover:border-navy/40");
+  const chip = (on: boolean) => clsx("rounded-lg border px-4 py-2 text-xs font-semibold transition", on ? "border-navy bg-navy text-oncta" : "border-navy/15 bg-card hover:border-navy/40");
   const count = ["category", "flavour", "availability", "q"].filter((k) => sp.get(k)).length;
 
   return (

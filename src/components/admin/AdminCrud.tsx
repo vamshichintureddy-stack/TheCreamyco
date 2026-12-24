@@ -51,7 +51,7 @@ export function AdminCrud({
     setSaving(true);
     try {
       const body: Record<string, any> = {};
-      for (const f of fields) body[f.name] = edit?.[f.name];
+      for (const f of fields) body[f.name] = edit?.[f.name] ?? (f.type === "number" ? null : f.type === "media" && f.multiple !== false ? [] : "");
       for (const f of fields) if (f.type === "date" && body[f.name]) body[f.name] = String(body[f.name]).slice(0, 10);
       if (edit?._id) await api(`/api/admin/r/${resource}/${edit._id}`, "PUT", body);
       else await api(`/api/admin/r/${resource}`, "POST", body);

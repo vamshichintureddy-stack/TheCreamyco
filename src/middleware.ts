@@ -3,7 +3,7 @@ import { jwtVerify } from "jose";
 
 const ADMIN_ROLES = ["super_admin", "admin", "order_manager", "content_manager"];
 const WEBHOOKS = ["/api/payments/webhook", "/api/whatsapp/webhook", "/api/cron/"];
-const AUTHED_API_PREFIXES = ["/api/orders", "/api/addresses", "/api/cart", "/api/wishlist"];
+const AUTHED_API_PREFIXES = ["/api/orders", "/api/addresses", "/api/cart", "/api/wishlist", "/api/trade/quote", "/api/trade/orders", "/api/trade/details", "/api/trade/price-request"];
 const BLOCKED_PROBE_RX = /(\/\.env|\/\.git|\/\.next\/server|\/scripts\/|\/package(-lock)?\.json|\/tsconfig\.json|\.map$)/i;
 
 async function session(req: NextRequest) {
@@ -73,6 +73,11 @@ export async function middleware(req: NextRequest) {
     const s = await session(req);
     if (!s || !ADMIN_ROLES.includes(s.role)) return NextResponse.redirect(new URL("/admin/login", req.url));
   }
+  // The page itself checks that the signed-in account is an approved retailer or distributor.
+  if (pathname === "/trade" || (pathname.startsWith("/trade/") && pathname !== "/trade/login")) {
+    const s = await session(req);
+    if (!s) return NextResponse.redirect(new URL(`/trade/login?next=${encodeURIComponent(pathname)}`, req.url));
+  }
   if (pathname.startsWith("/account")) {
     const s = await session(req);
     if (!s) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname)}`, req.url));
@@ -84,6 +89,8 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith("/admin") ||
     pathname.startsWith("/account") ||
     pathname.startsWith("/orders") ||
+    pathname.startsWith("/trade") ||
+    pathname.startsWith("/application-status") ||
     pathname.startsWith("/checkout")
   ) {
     res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");

@@ -22,11 +22,12 @@ export const SITE = {
 
 export const NAV = [
   { href: "/", label: "Home" },
-  { href: "/about", label: "About Us" },
-  { href: "/products", label: "Products" },
+  { href: "/products", label: "Shop" },
+  { href: "/wholesale", label: "Wholesale 4L" },
+  { href: "/become-a-distributor", label: "Distributors" },
   { href: "/manufacturing", label: "Manufacturing" },
   { href: "/catering", label: "Catering" },
-  { href: "/wholesale", label: "Wholesale" },
+  { href: "/about", label: "About" },
   { href: "/gallery", label: "Gallery" },
   { href: "/contact", label: "Contact" },
 ];
@@ -35,9 +36,9 @@ export const CATEGORIES = [
   { slug: "classic", name: "Classic Range", blurb: "Vanilla, Butterscotch, Chocolate & Strawberry." },
   { slug: "dry-fruits", name: "Dry Fruits Range", blurb: "Caramel Nuts, Raj Bhog, Kaju Kismis & more." },
   { slug: "natural-fruits", name: "Natural Fruits Range", blurb: "Kala Jamun, Seethapal & Chikku." },
-  { slug: "cups", name: "100 ml Cups", blurb: "All 12 flavours in single-serve cups." },
-  { slug: "family-packs", name: "Family Packs (1L)", blurb: "All 12 flavours made for sharing." },
-  { slug: "bulk", name: "4 Litres Bulk", blurb: "All 12 flavours for events, cafés & bulk orders." },
+  { slug: "cups", name: "100 ml Cups", blurb: "Every flavour in a single-serve cup." },
+  { slug: "family-packs", name: "Family Packs (1L)", blurb: "Every flavour, made for sharing." },
+  { slug: "bulk", name: "4 Litres Bulk", blurb: "Every flavour for events, cafés and bulk orders." },
 ];
 
 export const inr = (n: number) =>

@@ -62,7 +62,7 @@ export default function Inventory() {
         <StatCard label="Sold out" value={products ? counts.out : "…"} tone="out" icon={<PackageX size={16} />} active={f === "out"} onClick={() => setF(f === "out" ? "" : "out")} />
       </div>
 
-      <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-[#ebe8f1] bg-white p-3 md:flex-row md:items-center">
+      <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-[#e8e0f6] bg-white p-3 md:flex-row md:items-center">
         <label className="relative flex-1 md:max-w-xs">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-navy/35" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search product, size or SKU" className="field !py-2 !pl-9" aria-label="Search stock" />
@@ -93,7 +93,7 @@ export default function Inventory() {
                     <div className="flex items-center gap-1.5">
                       <input inputMode="numeric" placeholder="Qty" className="field !w-20 !py-1.5 text-center" value={adj[v.sku] ?? ""} onChange={(e) => setAdj({ ...adj, [v.sku]: e.target.value.replace(/\D/g, "") })} aria-label={`Batch size for ${p.name} ${v.label}`} onKeyDown={(e) => e.key === "Enter" && apply(p._id, v.sku, 1)} />
                       <button onClick={() => apply(p._id, v.sku, 1)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"><ArrowUpRight size={13} /> Restock</button>
-                      <button onClick={() => apply(p._id, v.sku, -1)} className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-navy/70 ring-1 ring-[#e4e0ec] hover:bg-navy/5" title="Remove damaged, sampled or miscounted stock"><ArrowDownRight size={13} /> Remove</button>
+                      <button onClick={() => apply(p._id, v.sku, -1)} className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-navy/70 ring-1 ring-[#ded3f0] hover:bg-navy/5" title="Remove damaged, sampled or miscounted stock"><ArrowDownRight size={13} /> Remove</button>
                     </div>
                   </td>
                 </tr>

@@ -93,7 +93,7 @@ export function Suggestions({ title = "Add a little more", className }: { title?
 
   return (
     <section className={className}>
-      <h3 className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-ink/50">{title}</h3>
+      <h3 className="font-sans text-[12px] font-bold text-ink/50">{title}</h3>
       <ul className="no-scrollbar -mx-1 mt-3 flex gap-2.5 overflow-x-auto px-1 pb-1">
         {picks.map(({ p, v }) => (
           <li key={p._id} className="w-[124px] shrink-0 rounded-2xl border border-ink/10 bg-card p-2.5">
@@ -110,7 +110,7 @@ export function Suggestions({ title = "Add a little more", className }: { title?
                   const warn = add({ productId: p._id, sku: v.sku, qty: 1, name: p.name, variantLabel: v.label, price: v.price, image: p.images?.[0], accent: p.accent, slug: p.slug, maxStock: v.stock });
                   toast(warn || `${p.name} added`, warn ? "warn" : "ok");
                 }}
-                className="rounded-full border border-toffee/40 px-2.5 py-0.5 text-[12px] font-bold text-toffee transition hover:bg-toffee hover:text-white"
+                className="rounded-full border border-toffee/40 px-2.5 py-0.5 text-[12px] font-bold text-toffee transition hover:bg-toffee hover:text-oncta"
                 aria-label={`Add ${p.name} ${v.label}`}
               >
                 ADD

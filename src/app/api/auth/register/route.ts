@@ -26,7 +26,7 @@ export const POST = handle(async (req: Request) => {
   const n = await queueEmail(
     d.email,
     "Verify your email — THE CREAMY CO",
-    emailLayout("Welcome to THE CREAMY CO", `<p>Hi ${escHtml(d.name)}, please confirm your email address.</p><p><a href="${link}" style="background:#17213D;color:#F6F0E5;padding:12px 20px;border-radius:999px;text-decoration:none">Verify email</a></p><p style="font-size:12px">This link expires in 24 hours.</p>`)
+    emailLayout("Welcome to THE CREAMY CO", `<p>Hi ${escHtml(d.name)}, please confirm your email address.</p><p><a href="${link}" style="background:#220b4e;color:#f3ecff;padding:12px 20px;border-radius:999px;text-decoration:none">Verify email</a></p><p style="font-size:12px">This link expires in 24 hours.</p>`)
   );
   await createSession(user);
   return ok({ ok: true, verificationEmail: n.status }, 201);

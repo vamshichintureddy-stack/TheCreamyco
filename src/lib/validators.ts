@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BUSINESS_TYPES, MONTHLY_VOLUMES } from "./trade-shared";
 
 export const mobile = z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number");
 export const email = z.string().trim().toLowerCase().email("Enter a valid email address");
@@ -65,4 +66,31 @@ export const enquirySchema = z.object({
   quantity: z.string().trim().max(80).optional(),
   message: z.string().trim().max(2000).optional(),
   website: z.string().max(0).optional(), // honeypot
+});
+
+export const gstNumber = z.string().trim().toUpperCase().refine((v) => v === "" || /^[0-3]\d[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v), "That GST number doesn't look right. It has 15 characters, such as 36ABCDE1234F1Z5. You can also leave it blank.");
+
+const tradeFields = {
+  fullName: z.string().trim().min(2, "Enter your full name").max(80),
+  businessName: z.string().trim().min(2, "Enter your business name").max(120),
+  mobile,
+  email: email.pipe(z.string().max(120)),
+  city: z.string().trim().min(2, "Enter your city").max(80),
+  area: z.string().trim().min(2, "Enter your area").max(120),
+  pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit PIN code"),
+  businessType: z.enum(BUSINESS_TYPES, "Choose your business type"),
+  expectedMonthly: z.enum(MONTHLY_VOLUMES, "Choose your expected monthly order"),
+  gst: gstNumber.optional().default(""),
+  address: z.string().trim().min(8, "Enter your full business address").max(400),
+};
+export const tradeApplicationSchema = z.object({
+  kind: z.enum(["retailer", "distributor"]),
+  ...tradeFields,
+  message: z.string().trim().max(1000).optional().default(""),
+  website: z.string().max(200).optional(), // honeypot
+});
+/** What a retailer may change themselves. The email is their login and stays with us. */
+export const tradeDetailsSchema = z.object({
+  fullName: tradeFields.fullName, businessName: tradeFields.businessName, mobile, city: tradeFields.city, area: tradeFields.area,
+  pincode: tradeFields.pincode, businessType: tradeFields.businessType, gst: tradeFields.gst, address: tradeFields.address,
 });

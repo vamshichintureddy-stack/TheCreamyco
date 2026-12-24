@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2, CheckCircle2, Mail, Lock, User, Phone, ArrowRight, AlertCircle } from "lucide-react";
 import clsx from "clsx";
@@ -67,10 +67,9 @@ function Err({ children }: { children: React.ReactNode }) {
   );
 }
 
-const safeNext = (n: string | null, fallback: string) => (n && n.startsWith("/") && !n.startsWith("//") ? n : fallback);
+const safeNext = (n: string | null, fallback: string) => (n && /^\/(?![\/\\])/.test(n) && !/[\t\r\n]/.test(n) ? n : fallback);
 
-export function LoginForm({ admin = false }: { admin?: boolean }) {
-  const router = useRouter();
+export function LoginForm({ admin = false, trade = false }: { admin?: boolean; trade?: boolean }) {
   const sp = useSearchParams();
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -83,9 +82,10 @@ export function LoginForm({ admin = false }: { admin?: boolean }) {
         setBusy(true);
         try {
           const d = Object.fromEntries(new FormData(e.currentTarget));
-          await post(`/api/auth/login${admin ? "?area=admin" : ""}`, d);
-          router.push(safeNext(sp.get("next"), admin ? "/admin" : "/account"));
-          router.refresh();
+          const r = await post(`/api/auth/login${admin ? "?area=admin" : ""}`, d);
+          const isTrade = ["retailer", "distributor"].includes(r.role ?? r.user?.role);
+          // A full page load: moving inside the app right after signing in could get stuck on the old signed-out page.
+          window.location.assign(safeNext(sp.get("next"), admin ? "/admin" : trade || isTrade ? "/trade" : "/account"));
         } catch (e) {
           setErr((e as Error).message);
           setBusy(false);
@@ -106,7 +106,7 @@ export function LoginForm({ admin = false }: { admin?: boolean }) {
       </button>
       {!admin && (
         <p className="pt-2 text-center text-[14px] text-ink/60">
-          New here? <Link href="/register" className="font-semibold text-ink underline decoration-gold decoration-2 underline-offset-4">Create an account</Link>
+          New here? <Link href={trade ? "/retailer-registration" : "/register"} className="font-semibold text-ink underline decoration-gold decoration-2 underline-offset-4">{trade ? "Apply for a trade account" : "Create an account"}</Link>
         </p>
       )}
     </form>
@@ -114,7 +114,6 @@ export function LoginForm({ admin = false }: { admin?: boolean }) {
 }
 
 export function RegisterForm() {
-  const router = useRouter();
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -126,8 +125,7 @@ export function RegisterForm() {
         setBusy(true);
         try {
           await post("/api/auth/register", Object.fromEntries(new FormData(e.currentTarget)));
-          router.push("/account?welcome=1");
-          router.refresh();
+          window.location.assign("/account?welcome=1");
         } catch (e) {
           setErr((e as Error).message);
           setBusy(false);
@@ -155,7 +153,7 @@ export function RegisterForm() {
 export function ForgotForm() {
   const [done, setDone] = useState(false);
   const [err, setErr] = useState("");
-  if (done) return <p className="flex gap-2 rounded-2xl bg-ivory p-5 text-sm"><CheckCircle2 className="shrink-0 text-emerald-600" size={18} /> If an account exists for that email, a reset link is on its way. It expires in 1 hour.</p>;
+  if (done) return <p className="flex gap-2 rounded-2xl bg-ivory p-5 text-sm"><CheckCircle2 className="shrink-0 text-leaf" size={18} /> If an account exists for that email, a reset link is on its way. It expires in 1 hour.</p>;
   return (
     <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); try { await post("/api/auth/forgot", Object.fromEntries(new FormData(e.currentTarget))); setDone(true); } catch (e) { setErr((e as Error).message); } }}>
       <F icon={Mail} id="email" label="Email" type="email" required autoComplete="email" placeholder="you@example.com" />
@@ -170,7 +168,7 @@ export function ResetForm() {
   const sp = useSearchParams();
   const [state, setState] = useState<"idle" | "done">("idle");
   const [err, setErr] = useState("");
-  if (state === "done") return <div className="space-y-4"><p className="rounded-2xl bg-ivory p-5 text-sm">Your password has been updated.</p><Link href="/login" className="btn-primary">Sign in</Link></div>;
+  if (state === "done") return <div className="space-y-4"><p className="rounded-2xl bg-ivory p-5 text-sm">Your password has been updated.</p><Link href={sp.get("trade") ? "/trade/login" : "/login"} className="btn-primary">Sign in</Link></div>;
   return (
     <form
       className="space-y-4"

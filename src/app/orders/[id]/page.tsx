@@ -10,11 +10,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const k = (await searchParams).k;
   const r = await loadOrderFor(id, k);
   if (!r) notFound();
-  const invoiceHref = r.owner ? `/account/orders/${id}/invoice` : `/orders/${id}/invoice${k ? `?k=${encodeURIComponent(k)}` : ""}`;
   return (
     <section className="paper min-h-screen pb-28 pt-32 md:pt-36">
       <div className="container-x">
-        <OrderView o={r.order} owner={r.owner} invoiceHref={invoiceHref} />
+        <OrderView o={r.order} owner={r.owner} accessKey={k} />
       </div>
     </section>
   );

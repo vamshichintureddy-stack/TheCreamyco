@@ -106,12 +106,12 @@ export async function retryOne(id: string) {
 
 // ---------- Email layout ----------
 export function emailLayout(title: string, inner: string) {
-  return `<!doctype html><html><body style="margin:0;background:#F4ECDD;font-family:Arial,Helvetica,sans-serif;color:#24123D">
+  return `<!doctype html><html><body style="margin:0;background:#fbf8ff;font-family:Arial,Helvetica,sans-serif;color:#220b4e">
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 12px">
   <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:16px;overflow:hidden">
-  <tr><td style="background:#3B0C6B;color:#F4ECDD;padding:24px 32px;font-family:Georgia,serif;font-size:22px;letter-spacing:2px">THE CREAMY CO</td></tr>
+  <tr><td style="background:#3a1285;color:#fbf8ff;padding:24px 32px;font-family:Georgia,serif;font-size:22px;letter-spacing:2px">THE CREAMY CO</td></tr>
   <tr><td style="padding:32px"><h1 style="font-family:Georgia,serif;font-weight:normal;margin:0 0 16px">${title}</h1>${inner}</td></tr>
-  <tr><td style="padding:20px 32px;background:#F4ECDD;font-size:12px;color:#8A5A3B">${SITE.addressLines.join(" ")}<br/>${SITE.phone} · ${SITE.phone2} · ${SITE.email}</td></tr>
+  <tr><td style="padding:20px 32px;background:#fbf8ff;font-size:12px;color:#6a35d0">${SITE.addressLines.join(" ")}<br/>${SITE.phone} · ${SITE.phone2} · ${SITE.email}</td></tr>
   </table></td></tr></table></body></html>`;
 }
 
@@ -147,13 +147,13 @@ const when = (d?: Date | null) =>
 
 function itemsTable(o: OrderLike) {
   const rows = o.items
-    .map((i) => `<tr><td style="padding:6px 0">${i.name} <span style="color:#8A5A3B">· ${i.variantLabel}</span> × ${i.qty}</td><td align="right">${inr(i.lineTotal ?? 0)}</td></tr>`)
+    .map((i) => `<tr><td style="padding:6px 0">${i.name} <span style="color:#6a35d0">· ${i.variantLabel}</span> × ${i.qty}</td><td align="right">${inr(i.lineTotal ?? 0)}</td></tr>`)
     .join("");
   return `<table width="100%" style="font-size:14px;border-collapse:collapse">${rows}
   <tr><td style="border-top:1px solid #eee;padding-top:8px">Subtotal</td><td align="right" style="border-top:1px solid #eee;padding-top:8px">${inr(o.subtotal ?? 0)}</td></tr>
   ${o.discount ? `<tr><td>Discount</td><td align="right">− ${inr(o.discount)}</td></tr>` : ""}
   ${deliveryBillLines(o)
-    .map((l) => `<tr><td>${l.label}${l.note ? `<br><span style="color:#8A5A3B;font-size:12px">${l.note}</span>` : ""}</td><td align="right">${l.free ? "Free" : inr(l.amount)}</td></tr>`)
+    .map((l) => `<tr><td>${l.label}${l.note ? `<br><span style="color:#6a35d0;font-size:12px">${l.note}</span>` : ""}</td><td align="right">${l.free ? "Free" : inr(l.amount)}</td></tr>`)
     .join("")}
   <tr><td><b>Total paid</b></td><td align="right"><b>${inr(o.total ?? 0)}</b></td></tr></table>`;
 }
@@ -202,8 +202,8 @@ export async function notifyPaidOrder(o: OrderLike) {
         emailLayout(
           "Thank you — your order is confirmed.",
           `<p>Hi ${escHtml(o.customer.name)}, ${cod ? `please keep <b>${inr(o.total ?? 0)}</b> ready to pay in cash when your order arrives` : `we've received your payment (ref ${o.razorpayPaymentId})`}. Estimated delivery: <b>${o.zone?.etaLabel}</b>.</p>${itemsTable(o)}
-           <p style="margin-top:24px">${cod ? "" : `<a href="${SITE.url}/orders/${o._id}/invoice?k=${orderAccessKey(String(o._id))}" style="background:#3B0C6B;color:#F4ECDD;padding:12px 20px;border-radius:999px;text-decoration:none;margin-right:8px">Download your invoice</a>`}
-           <a href="${SITE.url}/orders/${o._id}?k=${orderAccessKey(String(o._id))}" style="color:#3B0C6B;padding:12px 4px;text-decoration:underline">Track your order</a></p>`
+           <p style="margin-top:24px"><a href="${SITE.url}/orders/${o._id}/invoice.pdf?k=${orderAccessKey(String(o._id))}" style="background:#3a1285;color:#fbf8ff;padding:12px 20px;border-radius:999px;text-decoration:none;margin-right:8px">Download your invoice</a>
+           <a href="${SITE.url}/orders/${o._id}?k=${orderAccessKey(String(o._id))}" style="color:#3a1285;padding:12px 4px;text-decoration:underline">Track your order</a></p>`
         ),
         o._id
       )
@@ -257,7 +257,7 @@ export async function notifyBackInStock(productId: string) {
       emailLayout(
         `Good news: ${p.name} is back.`,
         `<p>You asked us to tell you when <b>${p.name}</b> was available again. It's back in the freezer now, but stock can go quickly.</p>
-         <p style="margin-top:24px"><a href="${SITE.url}/products/${p.slug}" style="background:#3B0C6B;color:#F4ECDD;padding:12px 20px;border-radius:999px;text-decoration:none">Order ${p.name}</a></p>`
+         <p style="margin-top:24px"><a href="${SITE.url}/products/${p.slug}" style="background:#3a1285;color:#fbf8ff;padding:12px 20px;border-radius:999px;text-decoration:none">Order ${p.name}</a></p>`
       )
     ).catch((e) => console.error("[notify]", e));
     await StockAlert.updateOne({ _id: a._id }, { notifiedAt: new Date() });

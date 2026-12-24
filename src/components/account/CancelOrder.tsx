@@ -23,7 +23,7 @@ export function CancelOrder({ id, paid }: { id: string; paid: boolean }) {
     <div className="w-full max-w-sm rounded-2xl border border-navy/10 bg-card p-4">
       <p className="text-sm">{paid ? "Your payment will be refunded to the original method." : "This order will be cancelled."}</p>
       <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" className="field mt-3" rows={2} />
-      {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
+      {err && <p className="mt-2 text-sm text-berry">{err}</p>}
       <div className="mt-3 flex gap-2">
         <button onClick={go} disabled={busy} className="btn-primary !py-2.5">{busy && <Loader2 size={14} className="animate-spin" />} Confirm</button>
         <button onClick={() => setOpen(false)} className="btn-ghost !py-2.5">Keep order</button>

@@ -4,7 +4,7 @@ import { SITE } from "@/lib/site";
 export function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <>
-      <PageHero eyebrow="Policies" title={title} intro="Last updated: 5 December 2026" />
+      <PageHero title={title} intro="Last updated: 5 December 2026" />
       <article className="container-x prose-legal max-w-3xl py-16">
         {children}
         <h2>Contact us</h2>

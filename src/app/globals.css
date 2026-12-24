@@ -1,92 +1,49 @@
 @import "tailwindcss";
 @import "@fontsource-variable/manrope";
-@import "@fontsource-variable/fraunces/full.css";
-@import "@fontsource-variable/fraunces/full-italic.css";
-@import "@fontsource/caveat/500.css";
-@import "@fontsource/caveat/700.css";
+@import "@fontsource-variable/fraunces/opsz-italic.css";
+@import "../components/studio/studio.css";
 
+/* The dark studio look: charcoal surfaces, warm white words and a cream button. The purple belongs to the packs. */
 @theme {
-  --color-navy: #24123d; /* ink: deep aubergine, from the box violet */
-  --color-deep: #170a29;
-  --color-ivory: #f1e7d4;
-  --color-cream: #f4ecdd;
-  --color-gold: #d8b98a;
-  --color-gold-light: #eadbbf;
-  --color-gold-dark: #8a5a3b;
-  --color-cocoa: #76513d;
-  --color-strawberry: #e7a1a7;
-  --color-pistachio: #a8bf8a;
-  --color-chocolate: #5a3a2b;
-  --color-mango: #f1b64a;
-  --font-serif: "Fraunces Variable", Georgia, serif;
-  --font-hand: "Caveat", "Segoe Print", cursive;
+  --color-butter: #161417; /* page */
+  --color-cream: #161417;
+  --color-paper-deep: #1b191d; /* alternate band */
+  --color-surface: #211e24; /* raised panels */
+  --color-card: #29262d; /* fields and small cards */
+  --color-ivory: #29262d;
+  --color-deep: #0e0c10;
+  --color-ink: #f7f3ec; /* words */
+  --color-navy: #f7f3ec;
+  --color-cocoa: #bab2bc; /* quiet words */
+  --color-toffee: #dcc49c; /* accent words ("toffee" is the old token name) */
+  --color-gold: #dcc49c;
+  --color-gold-light: #efe0c2;
+  --color-gold-dark: #dcc49c;
+  --color-cta: #f3e6cd; /* main button */
+  --color-oncta: #1d1530;
+  --color-strawberry: #ff8fa6;
+  --color-pistachio: #a9d79a;
+  --color-chocolate: #c9a58c;
+  --color-mango: #f2c76a;
+  --color-mint: #1c3228;
+  --color-leaf: #86d8ab;
+  --color-leaf-dark: #a4e4c1;
+  --color-berry: #ff9aa9;
+  --color-violet: #35187a;
+  --color-violet-deep: #1b191d;
+  --color-black: #000000;
+  --font-serif: "Manrope Variable", Inter, system-ui, sans-serif;
   --font-sans: "Manrope Variable", Inter, system-ui, sans-serif;
+  --font-display: "Manrope Variable", Inter, system-ui, sans-serif;
   --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
-  --font-display: "Fraunces Variable", Georgia, serif;
-  --color-butter: #f4ecdd;
-  --color-paper-deep: #ebe1ce;
-  --color-mint: #dfe7d4;
-  --color-leaf: #2f5d46;
-  --color-leaf-dark: #234836;
-  --color-toffee: #6b3fa0; /* accent violet, readable on cream */
-  --color-violet: #3b0c6b; /* the 4 L box / 1 L tub purple */
-  --color-violet-deep: #2a0850;
-  --color-ink: #24123d;
-  --color-berry: #b3363b;
-  --color-surface: #fbf8f2; /* raised cream panels */
-  --color-card: #ffffff; /* white cards */
-  --color-black: #000000;
-}
-
-/* ---------- dark mode ----------
-   The site follows the system setting; the navbar toggle can pin light or dark (see ThemeScript).
-   Swapping the surface and text tokens re-colours every page. Blocks that are already dark
-   (violet heroes, footer, ink bands) and the invoice carry .tone-fixed, which puts the light
-   palette back inside them so they look the same in both themes. */
-html.dark {
-  color-scheme: dark;
-  --color-butter: #130a21;
-  --color-cream: #1a0e2c;
-  --color-ivory: #241539;
-  --color-paper-deep: #1d1031;
-  --color-surface: #1d1031;
-  --color-card: #231438;
-  --color-ink: #f3eadb;
-  --color-navy: #f3eadb;
-  --color-cocoa: #d4b48c;
-  --color-toffee: #c39cf2;
-  --color-gold-dark: #d8b98a;
-  --color-leaf: #7fc39d;
-  --color-leaf-dark: #9ad3b3;
-  --color-berry: #f08a8e;
-  --color-mint: #1c2a22;
-  --color-black: #ffffff;
-}
-html.dark .tone-fixed {
-  color-scheme: light;
-  --color-butter: #f4ecdd;
-  --color-cream: #f4ecdd;
-  --color-ivory: #f1e7d4;
-  --color-paper-deep: #ebe1ce;
-  --color-surface: #fbf8f2;
-  --color-card: #ffffff;
-  --color-ink: #24123d;
-  --color-navy: #24123d;
-  --color-cocoa: #76513d;
-  --color-toffee: #6b3fa0;
-  --color-gold-dark: #8a5a3b;
-  --color-leaf: #2f5d46;
-  --color-leaf-dark: #234836;
-  --color-berry: #b3363b;
-  --color-mint: #dfe7d4;
-  --color-black: #000000;
-}
-html.theme-anim, html.theme-anim * {
-  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease !important;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 10px;
 }
 
 @layer base {
   html {
+    color-scheme: dark;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
@@ -96,12 +53,12 @@ html.theme-anim, html.theme-anim * {
   }
   h1, h2, h3, h4 {
     @apply font-serif;
-    letter-spacing: -0.015em;
-    font-variation-settings: "SOFT" 50;
+    letter-spacing: -0.035em;
+    font-weight: 500;
   }
   ::selection {
     background: var(--color-gold);
-    color: var(--color-deep);
+    color: var(--color-oncta);
   }
   :focus-visible {
     outline: 2px solid var(--color-gold);
@@ -117,10 +74,10 @@ html.theme-anim, html.theme-anim * {
   @apply mx-auto w-full max-w-[1340px] px-5 sm:px-8 lg:px-12;
 }
 @utility eyebrow {
-  @apply text-[11px] font-semibold uppercase tracking-[0.32em] text-cocoa;
+  @apply text-[14px] font-semibold text-cocoa;
 }
 @utility eyebrow-light {
-  @apply text-[11px] font-semibold uppercase tracking-[0.32em] text-gold;
+  @apply text-[14px] font-semibold text-gold;
 }
 @utility display {
   @apply font-serif text-[clamp(2.75rem,6.2vw,5.75rem)] leading-[0.97] tracking-[-0.025em];
@@ -132,43 +89,43 @@ html.theme-anim, html.theme-anim * {
   @apply text-[1.03rem] leading-relaxed text-navy/70 md:text-lg;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold tracking-wide transition-all duration-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-6 py-3.5 text-[14.5px] font-bold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-ink text-butter shadow-[0_10px_24px_-12px_rgba(42,30,23,0.55)] hover:bg-black hover:shadow-[0_16px_32px_-12px_rgba(42,30,23,0.6)];
+  @apply btn bg-cta text-oncta hover:bg-white;
 }
 @utility btn-gold {
-  @apply btn bg-gradient-to-b from-[#d8c7a1] to-gold text-deep shadow-[0_12px_28px_-12px_rgba(201,182,141,0.85)] hover:brightness-105 hover:shadow-[0_16px_34px_-10px_rgba(201,182,141,0.95)];
+  @apply btn bg-cta text-oncta hover:bg-white;
 }
 @utility btn-ghost {
-  @apply btn border border-ink/20 bg-surface/70 text-ink backdrop-blur-sm hover:border-ink hover:bg-ink hover:text-butter;
+  @apply btn border border-ink/45 text-ink hover:border-ink hover:bg-ink hover:text-butter;
 }
 @utility btn-ghost-light {
-  @apply btn border border-ivory/25 bg-ivory/[0.04] text-ivory backdrop-blur-sm hover:border-gold/60 hover:bg-ivory hover:text-navy;
+  @apply btn border border-ink/45 text-ink hover:border-ink hover:bg-ink hover:text-butter;
 }
 @utility field {
-  @apply w-full rounded-xl border border-ink/15 bg-card/85 px-4 py-3 text-[15px] text-ink placeholder:text-ink/35 transition focus:border-ink focus:bg-card focus:outline-none focus:ring-4 focus:ring-[#e3c79f]/35;
+  @apply w-full rounded-lg border border-ink/18 bg-card px-4 py-3 text-[15px] text-ink placeholder:text-ink/40 transition focus:border-gold focus:outline-none focus:ring-4 focus:ring-gold/20;
 }
 @utility label {
-  @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/55;
+  @apply mb-1.5 block text-[13.5px] font-semibold text-ink/70;
 }
 @utility card {
-  @apply rounded-[22px] border border-ink/10 bg-surface shadow-[0_1px_2px_rgba(42,30,23,0.06),0_18px_40px_-26px_rgba(42,30,23,0.35)];
+  @apply rounded-xl border border-ink/10 bg-surface;
 }
 @utility card-luxury {
-  @apply rounded-[28px] border border-navy/8 bg-card shadow-[0_18px_45px_-24px_rgba(23,33,61,0.16)] transition-all duration-500 hover:-translate-y-1 hover:border-gold/50 hover:shadow-[0_28px_60px_-24px_rgba(23,33,61,0.22)];
+  @apply rounded-xl bg-surface;
 }
 @utility glass-dark {
-  @apply border border-ivory/12 bg-deep/60 backdrop-blur-xl shadow-[0_20px_50px_-20px_rgba(0,0,0,0.45)];
+  @apply border border-ink/12 bg-deep/60 backdrop-blur-xl;
 }
 @utility glass-light {
-  @apply border border-navy/10 bg-card/80 backdrop-blur-xl shadow-[0_16px_40px_-20px_rgba(23,33,61,0.16)];
+  @apply border border-ink/10 bg-card/80 backdrop-blur-xl;
 }
 @utility gold-rule {
   @apply h-px w-14 bg-gradient-to-r from-gold to-gold/30;
 }
 @utility badge {
-  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em];
+  @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-bold;
 }
 
 @layer components {
@@ -178,6 +135,10 @@ html.theme-anim, html.theme-anim * {
   .prose-legal ul { @apply my-3 list-disc space-y-1.5 pl-5; }
   .prose-legal p { @apply my-3; }
 }
+
+/* Headlines are one colour and one style. */
+:where(h1, h2) em { font-style: normal !important; font-weight: inherit !important; color: inherit !important; }
+
 
 /* Editorial grain texture */
 .grain::after {
@@ -219,20 +180,19 @@ html.theme-anim, html.theme-anim * {
   body { background: #fff; }
 }
 
-/* ---- Playful "Creamy" home theme ---- */
 @utility creamy {
   font-family: var(--font-display);
-  font-weight: 520;
-  letter-spacing: -0.02em;
-  font-variation-settings: "SOFT" 60, "WONK" 0;
+  font-weight: 500;
+  letter-spacing: -0.04em;
 }
 @utility hand {
-  font-family: var(--font-hand);
-  font-weight: 500;
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
   letter-spacing: 0;
 }
 @utility pill-dark {
-  @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-5 py-2.5 text-[13px] font-semibold text-butter transition hover:bg-black active:translate-y-px;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-cta px-5 py-2.5 text-[13.5px] font-bold text-oncta transition-colors hover:bg-white;
 }
 .text-toffee-3d {
   color: var(--color-ink);
@@ -240,21 +200,7 @@ html.theme-anim, html.theme-anim * {
 .text-lift {
   text-shadow: none;
 }
-/* Paper texture for warm, printed-feeling surfaces */
-.paper {
-  background-color: var(--color-butter);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-@keyframes bob {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-14px) rotate(6deg); }
-}
-.animate-bob { animation: bob 6s ease-in-out infinite; }
-@keyframes wiggle {
-  0%, 100% { transform: rotate(-6deg); }
-  50% { transform: rotate(8deg); }
-}
-.animate-wiggle { animation: wiggle 5s ease-in-out infinite; }
+.paper { background-color: var(--color-butter); }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 main:has(#home) + footer .footer-wave { background: var(--color-butter); }
@@ -265,7 +211,7 @@ main:has(#home) + footer .footer-wave { background: var(--color-butter); }
   content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 10px;
   background: linear-gradient(-45deg, transparent 6px, var(--color-surface) 0) 0 0 / 14px 10px repeat-x,
               linear-gradient(45deg, transparent 6px, var(--color-surface) 0) 0 0 / 14px 10px repeat-x;
-  filter: drop-shadow(0 2px 1px rgba(42,30,23,0.06));
+  filter: drop-shadow(0 2px 1px rgba(46,14,110,0.06));
 }
 /* Printing an invoice: only the document itself */
 @media print {
@@ -295,48 +241,65 @@ main:has(#home) + footer .footer-wave { background: var(--color-butter); }
 .admin-ui,
 html.dark .admin-ui {
   color-scheme: light;
-  --color-butter: #f5f4f8;   /* page background */
-  --color-cream: #f5f4f8;
-  --color-ivory: #f1eef6;    /* table headers, soft fills */
-  --color-paper-deep: #ebe7f2;
+  --color-butter: #faf8ff;   /* page background */
+  --color-cream: #faf8ff;
+  --color-ivory: #f5f0fe;    /* table headers, soft fills */
+  --color-paper-deep: #efe8fb;
   --color-surface: #ffffff;
   --color-card: #ffffff;
-  --color-ink: #1d1530;
-  --color-navy: #1d1530;
-  --color-deep: #120c20;
-  --color-cocoa: #6b5d80;
-  --color-toffee: #5b21b6;
-  --color-gold: #e2a93b;
+  --color-ink: #220b4e;
+  --color-navy: #220b4e;
+  --color-deep: #14052f;
+  --color-cocoa: #6c5f86;
+  --color-toffee: #5a22b8;
+  --color-gold: #ffb938;
+  --color-gold-light: #ffd680;
+  --color-gold-dark: #8a5600;
+  --color-strawberry: #ff6f91;
+  --color-pistachio: #a5d46a;
+  --color-chocolate: #5a22b8;
+  --color-mango: #ffb938;
+  --color-mint: #d9f6e3;
+  --color-leaf-dark: #0a5236;
+  --color-violet: #3a1285;
+  --color-violet-deep: #210852;
+  --color-cta: #5a22b8;
+  --color-oncta: #ffffff;
+  --radius-xl: 12px;
+  --radius-2xl: 18px;
+  --radius-3xl: 26px;
   --color-leaf: #15803d;
   --color-berry: #dc2626;
   --font-serif: "Manrope Variable", Inter, system-ui, sans-serif;
-  --admin-accent: #5b21b6;
-  --admin-accent-dark: #4c1d95;
+  --admin-accent: #5a22b8;
+  --admin-accent-dark: #3a1285;
   background: var(--color-butter);
   color: var(--color-ink);
 }
 .admin-ui h1 { font-weight: 750; letter-spacing: -0.025em; }
 .admin-ui h2 { font-weight: 700; letter-spacing: -0.015em; }
+.admin-ui :where(h3, h4) { font-weight: 700; letter-spacing: -0.015em; }
 .admin-ui :where(.btn, .btn-primary, .btn-ghost) { border-radius: 0.75rem; }
-.admin-ui .btn-primary { background: var(--admin-accent); color: #fff; box-shadow: 0 8px 20px -10px rgba(91, 33, 182, 0.6); }
+.admin-ui .btn-gold { background: #ffb938; color: #220b4e; }
+.admin-ui .btn-primary { background: var(--admin-accent); color: #fff; box-shadow: 0 8px 20px -10px rgba(90,34,184, 0.6); }
 .admin-ui .btn-primary:hover { background: var(--admin-accent-dark); }
-.admin-ui .btn-ghost { background: #fff; border-color: #e4e0ec; color: var(--color-ink); }
-.admin-ui .btn-ghost:hover { background: #f1eef6; border-color: #cfc6dd; color: var(--color-ink); }
-.admin-ui .field { border-radius: 0.65rem; border-color: #e4e0ec; background: #fff; font-size: 14px; }
-.admin-ui .field:focus { border-color: var(--admin-accent); box-shadow: 0 0 0 4px rgba(91, 33, 182, 0.12); }
-.admin-ui .label { letter-spacing: 0.08em; color: #6b6480; }
+.admin-ui .btn-ghost { background: #fff; border-color: #ded3f0; color: var(--color-ink); }
+.admin-ui .btn-ghost:hover { background: #f5f0fe; border-color: #bfaee0; color: var(--color-ink); }
+.admin-ui .field { border-radius: 0.65rem; border-color: #ded3f0; background: #fff; font-size: 14px; }
+.admin-ui .field:focus { border-color: var(--admin-accent); box-shadow: 0 0 0 4px rgba(90,34,184, 0.12); }
+.admin-ui .label { letter-spacing: 0.08em; color: #6c5f86; }
 /* Panels: white cards with a hairline border instead of flat blocks. */
-.admin-ui main .bg-card { border: 1px solid #ebe8f1; box-shadow: 0 1px 2px rgba(29, 21, 48, 0.04), 0 8px 24px -18px rgba(29, 21, 48, 0.18); }
-.admin-ui main table thead { background: #faf9fc; }
-.admin-ui main table th { color: #8a839c; letter-spacing: 0.06em; }
+.admin-ui main .bg-card { border: 1px solid #e8e0f6; box-shadow: 0 1px 2px rgba(46,14,110, 0.04), 0 8px 24px -18px rgba(46,14,110, 0.18); }
+.admin-ui main table thead { background: #faf7ff; }
+.admin-ui main table th { color: #7c6f97; letter-spacing: 0.06em; }
 .admin-ui main table tbody tr { transition: background-color 0.15s; }
-.admin-ui main table tbody tr:hover { background: #faf8fd; }
+.admin-ui main table tbody tr:hover { background: #faf7ff; }
 
 /* Admin polish (Dec 2026): calmer tables, tabular numbers, sticky headers and nicer focus. */
 .admin-ui main table { font-variant-numeric: tabular-nums; }
-.admin-ui main table thead th { position: sticky; top: 0; z-index: 1; background: #faf9fc; border-bottom: 1px solid #efecf4; font-size: 10.5px; }
+.admin-ui main table thead th { position: sticky; top: 0; z-index: 1; background: #faf7ff; border-bottom: 1px solid #ece4f8; font-size: 10.5px; }
 .admin-ui main table tbody td { vertical-align: middle; }
 .admin-ui main .rounded-2xl.bg-card { border-radius: 1.1rem; }
-.admin-ui main select.field, .admin-ui main select[aria-label="Status"] { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236b6480' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.6rem center; padding-right: 1.8rem; }
+.admin-ui main select.field, .admin-ui main select[aria-label="Status"] { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2378695a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.6rem center; padding-right: 1.8rem; }
 .admin-ui :where(button, a, input, select):focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
-.admin-ui ::selection { background: #ddd0f7; }
+.admin-ui ::selection { background: #ddccff; }

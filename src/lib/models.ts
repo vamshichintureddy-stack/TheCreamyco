@@ -3,7 +3,7 @@ import mongoose, { Schema, model, models, type InferSchemaType, type Model } fro
 const ts = { timestamps: true } as const;
 
 // ---------- Users ----------
-export const ROLES = ["customer", "super_admin", "admin", "order_manager", "content_manager"] as const;
+export const ROLES = ["customer", "super_admin", "admin", "order_manager", "content_manager", "retailer", "distributor"] as const;
 export type Role = (typeof ROLES)[number];
 
 const UserSchema = new Schema(
@@ -74,6 +74,8 @@ const VariantSchema = new Schema({
   stock: { type: Number, default: 0, min: 0 },
   lowStockThreshold: { type: Number, default: 5 },
   active: { type: Boolean, default: true },
+  image: String, // photo of this pack, e.g. the 4 litre carton of this flavour
+  wholesale: Boolean, // sold in the wholesale section; when not set, 4 litre packs are
 });
 
 const ProductSchema = new Schema(
@@ -85,7 +87,7 @@ const ProductSchema = new Schema(
     shortDescription: String,
     description: String,
     images: [String],
-    accent: { type: String, default: "#F6F0E5" }, // flavour colour for artwork
+    accent: { type: String, default: "#f3ecff" }, // flavour colour for artwork
     variants: [VariantSchema],
     ingredients: String, // only verified company-supplied info
     allergens: String,
@@ -178,7 +180,10 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 const OrderSchema = new Schema(
   {
     orderNo: { type: String, required: true, unique: true },
+    invoiceNo: String, // given once the order is confirmed, e.g. CRM/2026/27-W01
     user: { type: Schema.Types.ObjectId, ref: "User", index: true },
+    channel: { type: String, enum: ["retail", "wholesale"], default: "retail", index: true },
+    trade: { account: { type: Schema.Types.ObjectId, ref: "TradeAccount", index: true }, kind: String, businessName: String, gst: String },
     customer: { name: String, email: String, mobile: String },
     address: new Schema(AddressFields, { _id: false }),
     instructions: String,
@@ -380,7 +385,10 @@ const AdminSettingsSchema = new Schema(
       },
     },
     taxPercent: { type: Number, default: 0 }, // prices are tax-inclusive; set when GST is configured
-    seo: { title: String, description: String },
+    wholesale: { minUnits: { type: Number, default: 0 } }, // fewest 4 L cartons per wholesale order, 0 = no minimum
+    seo: { title: String, description: String, gaId: String, searchConsole: String },
+    invoice: { legalName: String, business: String, location: String, bankName: String, accountName: String, accountNo: String, branch: String, ifsc: String, upi: String, terms: String },
+    profile: { intro: String, story: String, manufacturing: String, wholesale: String, distributor: String, pdfUrl: String },
     notify: {
       adminWhatsapp: { type: Boolean, default: true },
       adminEmail: { type: Boolean, default: true },
@@ -438,6 +446,8 @@ export const DeliveryZone = m("DeliveryZone", DeliveryZoneSchema);
 export const Coupon = m("Coupon", CouponSchema);
 export const Order = m("Order", OrderSchema);
 export const Payment = m("Payment", PaymentSchema);
+/** Running numbers, such as the invoice series of each financial year. */
+export const Counter = m("Counter", new Schema({ _id: String, seq: { type: Number, default: 0 } }));
 export const WebhookEvent = m("WebhookEvent", WebhookEventSchema);
 export const Testimonial = m("Testimonial", TestimonialSchema);
 export const Event = m("Event", EventSchema);
@@ -459,5 +469,103 @@ const StockAlertSchema = new Schema(
 );
 StockAlertSchema.index({ product: 1, email: 1 }, { unique: true });
 export const StockAlert = m("StockAlert", StockAlertSchema);
+
+// ---------- Retailers & distributors ----------
+export const TRADE_STATUSES = ["pending", "info_requested", "approved", "rejected", "suspended"] as const;
+const TradeAccountSchema = new Schema(
+  {
+    applicationId: { type: String, required: true, unique: true },
+    kind: { type: String, enum: ["retailer", "distributor"], required: true, index: true },
+    status: { type: String, enum: TRADE_STATUSES, default: "pending", index: true },
+    fullName: { type: String, required: true },
+    businessName: { type: String, required: true },
+    mobile: { type: String, required: true, index: true },
+    email: { type: String, required: true, lowercase: true, trim: true, index: true },
+    city: { type: String, required: true },
+    area: { type: String, required: true },
+    pincode: { type: String, required: true },
+    businessType: { type: String, required: true },
+    expectedMonthly: { type: String, required: true },
+    gst: String,
+    address: { type: String, required: true },
+    message: String,
+    user: { type: Schema.Types.ObjectId, ref: "User", index: true },
+    createdLogin: { type: Boolean, default: false }, // we made this login on approval (not an existing shop customer)
+    allowPayOnDelivery: { type: Boolean, default: false },
+    infoRequest: String, // what we asked the applicant for
+    replies: [{ text: String, at: Date }],
+    adminNotes: String,
+    approvedAt: Date,
+    history: [{ status: String, at: Date, by: String, note: String }],
+  },
+  ts
+);
+export const TradeAccount = m("TradeAccount", TradeAccountSchema);
+
+/** One retailer's own price for one pack. There is no shared wholesale price list. */
+const WholesalePriceSchema = new Schema(
+  {
+    account: { type: Schema.Types.ObjectId, ref: "TradeAccount", required: true },
+    product: { type: Schema.Types.ObjectId, ref: "Product", required: true },
+    sku: { type: String, required: true },
+    price: { type: Number, required: true, min: 1 },
+    by: { type: Schema.Types.ObjectId, ref: "User" },
+  },
+  ts
+);
+WholesalePriceSchema.index({ account: 1, product: 1, sku: 1 }, { unique: true });
+export const WholesalePrice = m("WholesalePrice", WholesalePriceSchema);
+
+// ---------- Verified-purchase reviews ----------
+const ReviewSchema = new Schema(
+  {
+    product: { type: Schema.Types.ObjectId, ref: "Product", required: true, index: true },
+    productName: String,
+    order: { type: Schema.Types.ObjectId, ref: "Order", required: true },
+    user: { type: Schema.Types.ObjectId, ref: "User" },
+    name: { type: String, required: true },
+    rating: { type: Number, required: true, min: 1, max: 5 },
+    text: { type: String, required: true },
+    photos: [String],
+    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending", index: true },
+    reviewedAt: Date,
+  },
+  ts
+);
+ReviewSchema.index({ order: 1, product: 1 }, { unique: true });
+export const Review = m("Review", ReviewSchema);
+
+// ---------- Homepage banners ----------
+const BannerSchema = new Schema(
+  {
+    title: { type: String, required: true },
+    text: String,
+    image: String,
+    mobileImage: String,
+    buttonLabel: String,
+    buttonLink: String,
+    order: { type: Number, default: 0 },
+    active: { type: Boolean, default: false },
+    startsAt: Date,
+    endsAt: Date,
+  },
+  ts
+);
+export const Banner = m("Banner", BannerSchema);
+
+// ---------- Uploaded files, kept in the database when Cloudinary is not set up ----------
+const MediaSchema = new Schema(
+  {
+    key: { type: String, required: true, unique: true },
+    type: { type: String, required: true },
+    size: Number,
+    name: String,
+    folder: String,
+    by: { type: Schema.Types.ObjectId, ref: "User" },
+    data: { type: Buffer, required: true },
+  },
+  ts
+);
+export const Media = m("Media", MediaSchema);
 
 export { mongoose };

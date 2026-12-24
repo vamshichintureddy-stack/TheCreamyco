@@ -1,5 +1,5 @@
 import { safeQuery, plain } from "./db";
-import { Catalogue, Event, Product, Testimonial } from "./models";
+import { Banner, Catalogue, Event, Product, Review, Testimonial } from "./models";
 import { SAMPLE_PRODUCTS } from "./sample-data";
 import type { ProductDTO } from "./types";
 
@@ -137,6 +137,33 @@ export const getTestimonials = () =>
       ),
     []
   );
+
+export type ReviewDTO = { _id: string; product: string; productName?: string; name: string; rating: number; text: string; photos: string[]; createdAt: string };
+
+/** Approved reviews only. All of them come from delivered orders. */
+export const getReviews = (product?: string, limit = 12) =>
+  safeQuery(
+    async () => plain<ReviewDTO[]>(await Review.find({ status: "approved", ...(product ? { product } : {}) }).sort({ createdAt: -1 }).limit(limit).select("product productName name rating text photos createdAt").lean()),
+    [] as ReviewDTO[]
+  );
+
+/** Average and count, or null while there are no approved reviews. */
+export const getRating = (product: string) =>
+  safeQuery(async () => {
+    const list = await Review.find({ status: "approved", product }).select("rating").lean();
+    return list.length ? { avg: Math.round((list.reduce((s, r) => s + r.rating, 0) / list.length) * 10) / 10, count: list.length } : null;
+  }, null);
+
+export type BannerDTO = { _id: string; title: string; text?: string; image?: string; mobileImage?: string; buttonLabel?: string; buttonLink?: string };
+export const getBanners = () =>
+  safeQuery(async () => {
+    const now = new Date();
+    const dayAgo = new Date(now.getTime() - 86400_000); // an end date counts until the end of that day
+    return plain<BannerDTO[]>(
+      await Banner.find({ active: true, $and: [{ $or: [{ startsAt: null }, { startsAt: { $lte: now } }] }, { $or: [{ endsAt: null }, { endsAt: { $gte: dayAgo } }] }] })
+        .sort({ order: 1, createdAt: -1 }).limit(5).select("title text image mobileImage buttonLabel buttonLink").lean()
+    );
+  }, [] as BannerDTO[]);
 
 export type EventDTO = {
   _id: string;

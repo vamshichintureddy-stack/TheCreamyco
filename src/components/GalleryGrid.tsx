@@ -16,7 +16,7 @@ const TABS: [string, string][] = [
   ["Videos", "Video"],
 ];
 
-const TILTS = ["-rotate-[1.4deg]", "rotate-[1deg]", "-rotate-[0.6deg]", "rotate-[1.6deg]", "rotate-[0.4deg]", "-rotate-[1.8deg]"];
+const TILTS = ["", "", "", "", "", ""];
 
 export function GalleryGrid({ events }: { events: EventDTO[] }) {
   const [tab, setTab] = useState("All");
@@ -72,11 +72,10 @@ export function GalleryGrid({ events }: { events: EventDTO[] }) {
                 exit={{ opacity: 0 }}
                 onClick={() => setOpen(e)}
                 className={clsx(
-                  "group relative mb-10 block w-full break-inside-avoid bg-surface p-3 pb-14 text-left shadow-[0_1px_2px_rgba(42,30,23,0.12),0_20px_40px_-22px_rgba(42,30,23,0.45)] transition-transform duration-500 hover:rotate-0 hover:scale-[1.015]",
+                  "group relative mb-10 block w-full break-inside-avoid border border-ink/10 bg-surface p-3 pb-14 text-left transition-transform duration-500 hover:rotate-0 hover:scale-[1.015]",
                   TILTS[i % TILTS.length]
                 )}
               >
-                <span aria-hidden className="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 rotate-[-3deg] bg-[#e9dcc0]/85 shadow-[0_1px_2px_rgba(42,30,23,0.15)]" />
                 <div className="relative overflow-hidden bg-paper-deep">
                   {e.images[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -87,22 +86,22 @@ export function GalleryGrid({ events }: { events: EventDTO[] }) {
                     <div className="aspect-[4/3]" />
                   )}
                   {e.video && (
-                    <span className="absolute left-3 top-3 grid size-9 place-items-center rounded-full bg-ink/80 text-butter">
+                    <span className="absolute left-3 top-3 grid size-9 place-items-center rounded-full bg-ink/80 text-ink">
                       <Play size={14} />
                     </span>
                   )}
                 </div>
                 <span className="absolute bottom-3 left-4 right-4 flex items-baseline justify-between gap-3">
-                  <span className="hand truncate text-[24px] leading-none text-ink/80">{e.name}</span>
-                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-toffee">{e.category}</span>
+                  <span className="truncate text-[15.5px] font-semibold leading-snug text-ink/80">{e.name}</span>
+                  <span className="shrink-0 text-[13px] font-semibold text-toffee">{e.category}</span>
                 </span>
               </motion.button>
             ))}
           </AnimatePresence>
         </div>
       ) : (
-        <div className="relative mx-auto mt-14 max-w-xl -rotate-[0.8deg] border-2 border-dashed border-ink/25 bg-surface/70 px-8 py-12 text-center">
-          <p className="hand text-[34px] leading-none text-toffee">nothing pinned here yet</p>
+        <div className="relative mx-auto mt-14 max-w-xl border border-ink/12 bg-surface px-8 py-12 text-center">
+          <p className="font-serif text-[23px]">Nothing here yet</p>
           <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-ink/65">
             Photos and videos for this one will go up as soon as our team adds them.
           </p>
@@ -122,7 +121,7 @@ export function GalleryGrid({ events }: { events: EventDTO[] }) {
             aria-label={open.name}
           >
             <motion.div
-              initial={{ y: 30, rotate: -1 }}
+              initial={{ y: 30 }}
               animate={{ y: 0, rotate: 0 }}
               className="mx-auto max-w-5xl bg-surface p-6 text-ink shadow-2xl md:p-10"
               onClick={(e) => e.stopPropagation()}
@@ -130,7 +129,7 @@ export function GalleryGrid({ events }: { events: EventDTO[] }) {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="eyebrow !text-toffee">{open.category}</p>
-                  <h2 className="mt-2 font-serif text-[clamp(2rem,4vw,3rem)] font-[440] leading-tight tracking-[-0.02em]">{open.name}</h2>
+                  <h2 className="mt-2 font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-tight tracking-[-0.02em]">{open.name}</h2>
                   <p className="mt-2 flex flex-wrap gap-4 text-sm text-ink/60">
                     {open.date && (
                       <span className="flex items-center gap-1">

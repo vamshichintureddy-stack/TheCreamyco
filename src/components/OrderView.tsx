@@ -5,14 +5,17 @@ import { CancelOrder } from "./account/CancelOrder";
 import { ItemThumb } from "./shop/ItemThumb";
 import { inr } from "@/lib/site";
 import { DeliveryBillRows } from "./shop/DeliveryBillRows";
+import { ReviewOrder } from "./reviews/ReviewOrder";
 import type { BillSource } from "@/lib/delivery-fee";
 import { CUSTOMER_CANCELLABLE } from "@/lib/orders";
+import { hasInvoice, invoiceUrl } from "@/lib/invoice-state";
 
 export type OrderDoc = {
-  _id: string; orderNo: string; status: string; paymentStatus: string; createdAt: string; paidAt?: string;
+  _id: string; orderNo: string; invoiceNo?: string; status: string; paymentStatus: string; createdAt: string; paidAt?: string;
   customer: { name: string; email: string; mobile: string };
   address: Record<string, string | number | undefined>; instructions?: string;
-  items: { name: string; variantLabel: string; qty: number; price: number; lineTotal: number }[];
+  trade?: { businessName?: string; gst?: string }; channel?: string;
+  items: { product?: string; name: string; variantLabel: string; qty: number; price: number; lineTotal: number }[];
   subtotal: number; discount: number; couponCode?: string; deliveryFee: number; handlingFee?: number; deliveryGst?: number; charges?: BillSource["charges"]; tax: number; total: number;
   zone?: { name: string; etaLabel: string };
   deliveryLocation?: {
@@ -32,9 +35,7 @@ export type OrderDoc = {
   deliveryInfo?: { partner?: string; contact?: string; note?: string }; user?: string;
 };
 
-const PAY_LABEL: Record<string, string> = { cod_pending: "Cash on delivery", pending: "Confirming", paid: "Paid", failed: "Failed", refund_initiated: "Refund initiated", refunded: "Refunded", partially_refunded: "Partly refunded" };
-export const INVOICE_STATES = ["paid", "refund_initiated", "refunded", "partially_refunded"];
-const wonk = { fontVariationSettings: '"SOFT" 100, "WONK" 1' } as const;
+const PAY_LABEL: Record<string, string> = { cod_pending: "Pay on delivery", pending: "Confirming", paid: "Paid", failed: "Failed", refund_initiated: "Refund initiated", refunded: "Refunded", partially_refunded: "Partly refunded" };
 const when = (d: string) => new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
 function Headline({ o }: { o: OrderDoc }) {
@@ -42,33 +43,33 @@ function Headline({ o }: { o: OrderDoc }) {
   if (o.paymentStatus === "cod_pending" && o.status === "Order Placed")
     return (
       <>
-        Thank you{first ? `, ${first}` : ""}.<br /> <em className="font-[380] text-toffee" style={wonk}>Pay in cash when it arrives.</em>
+        Thank you{first ? `, ${first}` : ""}.<br /> <em className="font-medium text-toffee">Pay in cash when it arrives.</em>
       </>
     );
   if (o.paymentStatus === "pending")
     return (
       <>
-        Confirming your <em className="font-[380] text-toffee" style={wonk}>payment…</em>
+        Confirming your <em className="font-medium text-toffee">payment…</em>
       </>
     );
   if (o.paymentStatus === "failed")
     return (
       <>
-        That payment <em className="font-[380] text-toffee" style={wonk}>didn&apos;t go through.</em>
+        That payment <em className="font-medium text-toffee">didn&apos;t go through.</em>
       </>
     );
   if (o.status === "Payment Confirmed")
     return (
       <>
-        Thank you{first ? `, ${first}` : ""}.<br /> <em className="font-[380] text-toffee" style={wonk}>Your order is in.</em>
+        Thank you{first ? `, ${first}` : ""}.<br /> <em className="font-medium text-toffee">Your order is in.</em>
       </>
     );
   return <>{o.status}.</>;
 }
 
-export function OrderView({ o, owner, invoiceHref }: { o: OrderDoc; owner: boolean; invoiceHref?: string }) {
+export function OrderView({ o, owner, accessKey }: { o: OrderDoc; owner: boolean; accessKey?: string }) {
   const a = o.address;
-  const paid = INVOICE_STATES.includes(o.paymentStatus);
+  const paid = o.paymentStatus !== "cod_pending" && hasInvoice(o);
   const eta = o.deliveryLocation?.etaLabel || o.zone?.etaLabel;
   return (
     <div className="text-ink">
@@ -76,7 +77,7 @@ export function OrderView({ o, owner, invoiceHref }: { o: OrderDoc; owner: boole
       <div className="grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
         <div>
           <p className="eyebrow !text-toffee">Order {o.orderNo}</p>
-          <h1 className="mt-4 max-w-3xl text-[clamp(2.3rem,4.8vw,4rem)] font-[440] leading-[1.03] tracking-[-0.03em]">
+          <h1 className="mt-4 max-w-3xl text-[clamp(2.3rem,4.8vw,4rem)] font-medium leading-[1.03] tracking-[-0.03em]">
             <Headline o={o} />
           </h1>
           <p className="mt-4 text-[15px] text-ink/60">
@@ -89,9 +90,9 @@ export function OrderView({ o, owner, invoiceHref }: { o: OrderDoc; owner: boole
           )}
         </div>
         {paid && (
-          <div aria-hidden className="hidden rotate-[-8deg] select-none rounded-full border-[3px] border-double border-leaf/70 px-6 py-4 text-center text-leaf md:block">
-            <p className="text-[11px] font-bold uppercase tracking-[0.3em]">The Creamy Co</p>
-            <p className="font-serif text-[34px] font-[500] leading-none tracking-[0.12em]">{PAY_LABEL[o.paymentStatus].toUpperCase()}</p>
+          <div aria-hidden className="hidden select-none rounded-full border-[3px] border-double border-leaf/70 px-6 py-4 text-center text-leaf md:block">
+            <p className="text-[13px] font-bold ">The Creamy Co</p>
+            <p className="font-serif text-[34px] font-medium leading-none tracking-[0.12em]">{PAY_LABEL[o.paymentStatus].toUpperCase()}</p>
             <p className="mt-1 text-[11px] font-semibold tabular-nums">{new Date(o.paidAt || o.createdAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" })}</p>
           </div>
         )}
@@ -99,21 +100,25 @@ export function OrderView({ o, owner, invoiceHref }: { o: OrderDoc; owner: boole
 
       {/* ---------- actions ---------- */}
       <div className="mt-8 flex flex-wrap items-center gap-3">
-        {paid && invoiceHref && (
-          <Link href={invoiceHref} className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-[14px] font-semibold text-butter transition hover:bg-black">
+        {hasInvoice(o) && (
+          <a href={invoiceUrl(o._id, accessKey)} download className="inline-flex items-center gap-2 rounded-lg bg-cta px-6 py-3 text-[14px] font-semibold text-oncta transition hover:bg-white">
             <Download size={15} /> Download invoice
-          </Link>
+          </a>
         )}
         {o.paymentStatus === "failed" && (
-          <Link href="/checkout" className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-[14px] font-semibold text-butter transition hover:bg-black">
+          <Link href="/checkout" className="inline-flex items-center gap-2 rounded-lg bg-cta px-6 py-3 text-[14px] font-semibold text-oncta transition hover:bg-white">
             <RotateCcw size={15} /> Try paying again
           </Link>
         )}
-        <Link href="/products" className="inline-flex items-center gap-2 rounded-full border border-ink/20 px-6 py-3 text-[14px] font-semibold transition hover:border-ink">
+        <Link href="/products" className="inline-flex items-center gap-2 rounded-lg border border-ink/20 px-6 py-3 text-[14px] font-semibold transition hover:border-ink">
           Keep browsing <ArrowRight size={15} />
         </Link>
         {owner && CUSTOMER_CANCELLABLE.includes(o.status) && o.paymentStatus !== "failed" && <CancelOrder id={o._id} paid={o.paymentStatus === "paid"} />}
       </div>
+
+      {o.status === "Delivered" && (owner || accessKey) && (
+        <ReviewOrder order={o._id} k={accessKey} customer={o.customer?.name ?? ""} items={o.items.filter((i) => i.product).map((i) => ({ product: String(i.product), name: i.name }))} />
+      )}
 
       {/* ---------- tracker ---------- */}
       <div className="card mt-10 p-6 md:p-8">
@@ -131,17 +136,16 @@ export function OrderView({ o, owner, invoiceHref }: { o: OrderDoc; owner: boole
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         {/* ---------- items + receipt ---------- */}
-        <div className="receipt-edge rounded-t-[22px] border border-b-0 border-ink/10 bg-surface p-6 shadow-[0_18px_40px_-26px_rgba(42,30,23,0.35)] md:p-8">
+        <div className="receipt-edge rounded-t-[22px] border border-b-0 border-ink/10 bg-surface p-6 shadow-[0_18px_40px_-26px_rgba(0,0,0,0.35)] md:p-8">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-serif text-[26px] font-[460]">What you ordered</h2>
-            <span className="hand text-[21px] text-toffee">made fresh for you</span>
-          </div>
+            <h2 className="font-serif text-[26px] font-medium">What you ordered</h2>
+            </div>
           <ul className="mt-5 divide-y divide-ink/10 border-y border-ink/10">
             {o.items.map((i, k) => (
               <li key={k} className="flex items-center gap-4 py-4">
                 <ItemThumb name={i.name} variantLabel={i.variantLabel} className="size-16" />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-serif text-[19px] font-[460] leading-tight">{i.name}</span>
+                  <span className="block font-serif text-[19px] font-medium leading-tight">{i.name}</span>
                   <span className="text-[13px] text-ink/55">
                     {i.variantLabel} · {i.qty} × {inr(i.price)}
                   </span>
@@ -157,7 +161,7 @@ export function OrderView({ o, owner, invoiceHref }: { o: OrderDoc; owner: boole
             {!!o.tax && <div className="flex justify-between text-[12.5px] text-ink/50"><dt>GST included in item prices</dt><dd className="tabular-nums">{inr(o.tax)}</dd></div>}
             <div className="flex items-baseline justify-between border-t border-dashed border-ink/25 pt-3">
               <dt className="font-semibold">{paid ? "Total paid" : "Total"}</dt>
-              <dd className="font-serif text-[28px] font-[460] tabular-nums">{inr(o.total)}</dd>
+              <dd className="font-serif text-[28px] font-medium tabular-nums">{inr(o.total)}</dd>
             </div>
           </dl>
         </div>
@@ -166,7 +170,7 @@ export function OrderView({ o, owner, invoiceHref }: { o: OrderDoc; owner: boole
         <div className="space-y-4">
           <div className="card p-6 text-[14px]">
             <p className="label flex items-center gap-1.5"><CreditCard size={13} /> Payment</p>
-            <p className={`font-serif text-[22px] font-[460] ${paid ? "text-leaf" : o.paymentStatus === "failed" ? "text-berry" : ""}`}>{PAY_LABEL[o.paymentStatus] ?? o.paymentStatus}</p>
+            <p className={`font-serif text-[22px] font-medium ${paid ? "text-leaf" : o.paymentStatus === "failed" ? "text-berry" : ""}`}>{PAY_LABEL[o.paymentStatus] ?? o.paymentStatus}</p>
             {o.razorpayPaymentId && <p className="mt-1 break-all text-[12px] text-ink/50">Razorpay ref: {o.razorpayPaymentId}</p>}
             {o.paymentStatus === "cod_pending" && <p className="mt-1 text-[13px] text-ink/60">Please keep {inr(o.total)} ready to pay in cash when your order arrives.</p>}
             {o.paymentMethod === "cod" && o.paymentStatus === "paid" && <p className="mt-1 text-[12px] text-ink/50">Paid in cash on delivery</p>}
@@ -190,12 +194,12 @@ export function OrderView({ o, owner, invoiceHref }: { o: OrderDoc; owner: boole
                 Open in Google Maps
               </a>
             )}
-            {o.instructions && <p className="hand mt-3 text-[20px] leading-tight text-toffee">“{o.instructions}”</p>}
+            {o.instructions && <p className="hand mt-3 text-[15px] leading-tight text-toffee">“{o.instructions}”</p>}
           </div>
         </div>
       </div>
       {owner && (
-        <Link href="/account" className="mt-10 inline-block text-[14px] font-semibold underline decoration-ink/25 underline-offset-[6px] hover:decoration-ink">
+        <Link href={o.channel === "wholesale" ? "/trade" : "/account"} className="mt-10 inline-block text-[14px] font-semibold underline decoration-ink/25 underline-offset-[6px] hover:decoration-ink">
           ← All my orders
         </Link>
       )}

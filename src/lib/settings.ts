@@ -10,6 +10,9 @@ export type PublicSettings = {
   delivery: { paused: boolean; acceptingOrders: boolean; openTime: string; closeTime: string; restrictionMessage?: string; pricing: DeliveryPricing };
   taxPercent: number;
   notify: { adminWhatsapp: boolean; adminEmail: boolean; customerWhatsapp: boolean; customerEmail: boolean };
+  wholesale: { minUnits: number };
+  seo: { title?: string; description?: string; gaId?: string; searchConsole?: string };
+  profile: { intro?: string; story?: string; manufacturing?: string; wholesale?: string; distributor?: string; pdfUrl?: string };
   fssai?: string;
   gst?: string;
 };
@@ -29,6 +32,9 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   delivery: { paused: false, acceptingOrders: true, openTime: "10:00", closeTime: "22:00", pricing: DEFAULT_PRICING },
   taxPercent: 0,
   notify: { adminWhatsapp: true, adminEmail: true, customerWhatsapp: true, customerEmail: true },
+  wholesale: { minUnits: 0 },
+  seo: {},
+  profile: {},
 };
 
 /** Fills gaps in saved delivery pricing with the defaults, so a half-saved record never breaks a quote. */
@@ -58,6 +64,9 @@ export async function getSettings(): Promise<PublicSettings> {
     delivery: { ...pick(DEFAULT_SETTINGS.delivery, doc?.delivery), pricing: pricingFrom(doc?.delivery?.pricing) },
     taxPercent: doc?.taxPercent ?? 0,
     notify: pick(DEFAULT_SETTINGS.notify, doc?.notify),
+    wholesale: pick(DEFAULT_SETTINGS.wholesale, doc?.wholesale),
+    seo: pick(DEFAULT_SETTINGS.seo, doc?.seo),
+    profile: pick(DEFAULT_SETTINGS.profile, doc?.profile),
     fssai: COMPLIANCE.fssai,
     gst: COMPLIANCE.gst,
   };

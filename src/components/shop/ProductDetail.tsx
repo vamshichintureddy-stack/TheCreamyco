@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Heart, Minus, Plus, ShoppingBag, Zap, ChevronDown } from "lucide-react";
@@ -7,9 +8,12 @@ import clsx from "clsx";
 import type { ProductDTO } from "@/lib/types";
 import { inr } from "@/lib/site";
 import { useCart, useToast, useWishlist } from "@/lib/store";
-import { ProductImage } from "./ProductCard";
 import { packOf } from "@/lib/cup-photos";
-import { PackShot } from "./PackShot";
+import { waRetail, waWholesale } from "@/lib/wa";
+import { WaButton, WaPageText } from "../WhatsApp";
+import { Stars } from "../reviews/Stars";
+import { StudioTile } from "../studio/Studio";
+import { flyToCart } from "../fx/fly";
 import { PincodeCheck } from "./PincodeCheck";
 import { ShareButton } from "./ShareButton";
 import { SoldOutStamp, NotifyWhenBack } from "./SoldOut";
@@ -32,12 +36,12 @@ function Accordion({ title, children, open: initial = false }: { title: string; 
   );
 }
 
-const pending = <span className="italic text-navy/45">To be published by THE CREAMY CO</span>;
+const pending = "Please ask us before ordering if you need this. We'll add it here once it is confirmed.";
 
-export function ProductDetail({ p }: { p: ProductDTO }) {
+export function ProductDetail({ p, pack: startPack, url, rating }: { p: ProductDTO; pack?: string; url: string; rating?: { avg: number; count: number } | null }) {
   const router = useRouter();
   const variants = p.variants.filter((v) => v.active !== false);
-  const [sku, setSku] = useState((variants.find((v) => v.stock > 0) ?? variants[0])?.sku);
+  const [sku, setSku] = useState((variants.find((v) => v.sku === startPack) ?? variants.find((v) => v.stock > 0) ?? variants[0])?.sku);
   const [qty, setQty] = useState(1);
   const [img, setImg] = useState(0);
   const [mounted, setMounted] = useState(false);
@@ -48,7 +52,8 @@ export function ProductDetail({ p }: { p: ProductDTO }) {
   const toast = useToast((s) => s.push);
   const { ids, toggle } = useWishlist();
   const pack = v ? packOf(`${v.label} ${v.size ?? ""}`) : "cup";
-  const bulkBox = pack === "cup" ? undefined : pack;
+  const wholesale = pack === "bulk";
+  const waText = v ? (wholesale ? waWholesale : waRetail)({ name: p.name, size: v.size || v.label, qty, url: `${url}?pack=${encodeURIComponent(v.sku)}` }) : "";
   const out = !v || v.stock <= 0;
   const canBuy = !out;
 
@@ -62,20 +67,13 @@ export function ProductDetail({ p }: { p: ProductDTO }) {
   return (
     <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
       <div className="lg:sticky lg:top-28 lg:self-start">
-        <motion.div layout className="relative grid aspect-square place-items-center overflow-hidden rounded-[36px]" style={{ background: `radial-gradient(90% 80% at 50% 90%, ${(p.accent || "#F6F0E5")}aa, #F6F0E5 70%)` }}>
-          <AnimatePresence mode="wait">
-            <motion.div key={`${img}-${bulkBox ?? ""}`} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="grid size-full place-items-center">
-              {bulkBox ? (
-                <PackShot pack={bulkBox} name={p.name} slug={p.slug} accent={p.accent} className="h-[72%] w-[80%]" />
-              ) : p.images?.[img] ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.images[img]} alt={`${p.name} — image ${img + 1}`} className="size-full object-cover" />
-              ) : (
-                <ProductImage p={p} className="!h-[70%]" />
-              )}
+        <motion.div layout data-stage className="relative aspect-square overflow-hidden rounded-xl text-ink">
+          <AnimatePresence initial={false}>
+            <motion.div key={`${img}-${v?.image ?? pack}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="absolute inset-0">
+              <StudioTile cover eager p={p} pack={pack} photo={v?.image ?? (img ? p.images[img] : undefined)} alt={`${p.name} ice cream, ${v?.label ?? "cup"}`} />
             </motion.div>
           </AnimatePresence>
-          {p.isPlaceholder && <span className="badge absolute left-5 top-5 bg-navy text-ivory">Sample listing</span>}
+          {p.isPlaceholder && <span className="badge absolute left-5 top-5 bg-navy text-oncta">Sample listing</span>}
           {out && !p.isPlaceholder && <SoldOutStamp key={sku} size="lg" note={variants.some((x) => x.stock > 0) ? "in this size, try another" : "Back soon"} />}
         </motion.div>
         {p.images.length > 1 && (
@@ -92,7 +90,8 @@ export function ProductDetail({ p }: { p: ProductDTO }) {
 
       <div>
         {p.flavour && <p className="eyebrow">{p.flavour}</p>}
-        <h1 className="mt-3 font-serif text-5xl leading-[1.02] md:text-6xl">{p.name}</h1>
+        <h1 className="mt-3 font-serif text-[clamp(2.6rem,4.8vw,4.8rem)] font-medium leading-[1] tracking-[-0.045em]">{p.name}</h1>
+        {rating && <a href="#reviews" className="mt-4 inline-flex min-h-11 items-center gap-2.5 text-[14.5px]"><Stars n={rating.avg} /> {rating.avg} ({rating.count} review{rating.count > 1 && "s"})</a>}
         {v && (
           <p className="mt-5 flex items-baseline gap-3">
             <span className="text-3xl font-semibold">{inr(v.price)}</span>
@@ -110,7 +109,7 @@ export function ProductDetail({ p }: { p: ProductDTO }) {
                 <button
                   key={x.sku}
                   onClick={() => { setSku(x.sku); setQty(1); }}
-                  className={clsx("rounded-2xl border px-4 py-3 text-left transition", x.sku === sku ? "border-navy bg-navy text-ivory" : "border-navy/15 bg-card hover:border-navy/40", x.stock <= 0 && !p.isPlaceholder && "opacity-50")}
+                  className={clsx("rounded-2xl border px-4 py-3 text-left transition", x.sku === sku ? "border-cta bg-cta text-oncta" : "border-navy/15 bg-card hover:border-navy/40", x.stock <= 0 && !p.isPlaceholder && "opacity-50")}
                 >
                   <span className="block text-sm font-semibold">{x.label}</span>
                   <span className="block text-xs opacity-70">{[x.size, x.packaging].filter(Boolean).join(" · ") || inr(x.price)}</span>
@@ -118,7 +117,7 @@ export function ProductDetail({ p }: { p: ProductDTO }) {
               ))}
             </div>
             {v && (
-              <p className={clsx("mt-3 text-sm font-medium", out ? "text-cocoa" : v.stock <= (v.lowStockThreshold ?? 5) ? "text-amber-700" : "text-emerald-700")}>
+              <p className={clsx("mt-3 text-sm font-medium", out ? "text-cocoa" : v.stock <= (v.lowStockThreshold ?? 5) ? "text-gold" : "text-leaf")}>
                 {out ? "Out of stock" : v.stock <= (v.lowStockThreshold ?? 5) ? `Only ${v.stock} left` : "In stock"}
               </p>
             )}
@@ -127,25 +126,32 @@ export function ProductDetail({ p }: { p: ProductDTO }) {
 
         {p.isPlaceholder && (
           <p className="mt-6 rounded-2xl border border-dashed border-cocoa/40 bg-ivory p-4 text-sm text-cocoa">
-            Sample listing — you can add it to your cart and wishlist. Payment opens once THE CREAMY CO publishes the real product and price.
+            Sample listing. It can't be ordered until the real product and price are added.
           </p>
         )}
         {(
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <div className="flex items-center rounded-full border border-navy/15 bg-card">
+            <div className="flex items-center rounded-lg border border-navy/15 bg-card">
               <button className="grid size-12 place-items-center disabled:opacity-30" onClick={() => setQty(Math.max(1, qty - 1))} disabled={qty <= 1} aria-label="Decrease quantity"><Minus size={16} /></button>
               <span className="w-8 text-center font-semibold" aria-live="polite">{qty}</span>
               <button className="grid size-12 place-items-center disabled:opacity-30" onClick={() => setQty(Math.min(v?.stock ?? 1, qty + 1))} disabled={!v || qty >= v.stock} aria-label="Increase quantity"><Plus size={16} /></button>
             </div>
-            <button disabled={!canBuy} onClick={() => { if (doAdd()) { toast(`${p.name} added to cart`); setOpen(true); } }} className="btn-primary flex-1 !py-4">
+            <button disabled={!canBuy} onClick={() => { if (doAdd()) { flyToCart(document.querySelector("[data-stage]")); toast(`${p.name} added to cart`); setOpen(true); } }} className="btn-primary flex-1 !py-4">
               <ShoppingBag size={17} /> {out ? "Out of stock" : "Add to Cart"}
             </button>
             {!out && (
-              <button disabled={!canBuy} onClick={() => { if (doAdd()) router.push("/checkout"); }} className="btn-gold flex-1 !py-4">
+              <button disabled={!canBuy} onClick={() => { if (doAdd()) router.push("/checkout"); }} className="btn-ghost flex-1 !py-4">
                 <Zap size={17} /> Buy Now
               </button>
             )}
           </div>
+        )}
+        {v && (
+          <>
+            <WaPageText text={waText} />
+            <WaButton text={waText} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-ink/20 text-[14.5px] font-semibold transition hover:border-ink">{wholesale ? "Ask for the wholesale price on WhatsApp" : "Ask about this on WhatsApp"}</WaButton>
+            {wholesale && <p className="mt-3 text-[14px] text-ink/65">Buying for a business? <Link href="/wholesale" className="font-semibold text-ink underline underline-offset-4">See wholesale</Link></p>}
+          </>
         )}
         {out && !p.isPlaceholder && <NotifyWhenBack productId={p._id} name={p.name} className="mt-4" />}
         <div className="mt-4 flex flex-wrap items-center gap-6">
@@ -166,7 +172,7 @@ export function ProductDetail({ p }: { p: ProductDTO }) {
           <Accordion title="Storage instructions">{p.storage || pending}</Accordion>
           <Accordion title="Sizes & packaging">
             <ul className="space-y-1">
-              {variants.map((x) => <li key={x.sku}>{x.label}{x.size && ` — ${x.size}`}{x.packaging && `, ${x.packaging}`}: {inr(x.price)}</li>)}
+              {variants.map((x) => <li key={x.sku}>{x.label}{x.size && `, ${x.size}`}{x.packaging && `, ${x.packaging}`}: {inr(x.price)}</li>)}
             </ul>
           </Accordion>
         </div>

@@ -26,9 +26,9 @@ export default function WishlistPage() {
       <h1 className="display !text-5xl md:!text-6xl">Wishlist</h1>
       <p className="lede mt-3">Saved for later. Tap <b>Add to Cart</b> on any item to move it into your cart.</p>
       {products === null ? null : products.length ? (
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((p, i) => <ProductCard key={p._id} p={p} index={i} />)}</div>
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((p, i) => <ProductCard key={p._id} p={p} index={i} moveFromWishlist />)}</div>
       ) : (
-        <div className="mt-16 grid place-items-center rounded-[28px] bg-ivory py-24 text-center">
+        <div className="mt-16 grid place-items-center rounded-xl bg-ivory py-24 text-center">
           <Heart size={40} strokeWidth={1.2} className="text-strawberry" />
           <p className="mt-4 font-serif text-3xl">Nothing saved yet.</p>
           <Link href="/products" className="btn-primary mt-8">Find a favourite</Link>

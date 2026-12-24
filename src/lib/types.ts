@@ -9,6 +9,8 @@ export type Variant = {
   stock: number;
   lowStockThreshold?: number;
   active?: boolean;
+  image?: string;
+  wholesale?: boolean;
 };
 
 export type ProductDTO = {

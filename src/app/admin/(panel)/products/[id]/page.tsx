@@ -1,16 +1,15 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Trash2, Copy } from "lucide-react";
+import { Loader2, Plus, Trash2, Copy, ArrowUp, ArrowDown } from "lucide-react";
 import { motion } from "framer-motion";
 import { duplicateProduct, deleteProduct } from "@/components/admin/productActions";
 import { api, PageTitle, toast } from "@/components/admin/ui";
 import { MediaField } from "@/components/admin/MediaField";
-import { CATEGORIES } from "@/lib/site";
 import type { ProductDTO, Variant } from "@/lib/types";
 
 const blankV = (): Variant => ({ sku: "", label: "", size: "", packaging: "", price: 0, stock: 0, lowStockThreshold: 5, active: true });
-const BLANK = { name: "", slug: "", flavour: "", category: "tubs", shortDescription: "", description: "", images: [], accent: "#F4E8CF", variants: [blankV()], ingredients: "", allergens: "", storage: "", featured: false, isPlaceholder: false, status: "draft", order: 0 } as unknown as ProductDTO;
+const BLANK = { name: "", slug: "", flavour: "", category: "classic", shortDescription: "", description: "", images: [], accent: "#F4E8CF", variants: [blankV()], ingredients: "", allergens: "", storage: "", featured: false, isPlaceholder: false, status: "draft", order: 0 } as unknown as ProductDTO;
 const slugify = (s: string) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export default function ProductEdit({ params }: { params: Promise<{ id: string }> }) {
@@ -20,11 +19,20 @@ export default function ProductEdit({ params }: { params: Promise<{ id: string }
   const [p, setP] = useState<ProductDTO | null>(isNew ? BLANK : null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ranges, setRanges] = useState<{ slug: string; name: string }[]>([]);
+  useEffect(() => { api<{ items: { slug: string; name: string }[] }>("/api/admin/r/categories").then((r) => setRanges(r.items)).catch(() => {}); }, []);
   useEffect(() => { if (!isNew) api<{ item: ProductDTO }>(`/api/admin/r/products/${id}`).then((r) => setP(r.item)).catch((e) => setErr(e.message)); }, [id, isNew]);
   if (!p) return err ? <p className="text-red-600">{err}</p> : <Loader2 className="animate-spin" />;
 
   const set = <K extends keyof ProductDTO>(k: K, v: ProductDTO[K]) => setP({ ...p, [k]: v });
   const setV = (i: number, k: keyof Variant, v: unknown) => set("variants", p.variants.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const moveV = (i: number, dir: -1 | 1) => {
+    const j = i + dir;
+    if (j < 0 || j >= p.variants.length) return;
+    const next = [...p.variants];
+    [next[i], next[j]] = [next[j], next[i]];
+    set("variants", next);
+  };
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -54,7 +62,7 @@ export default function ProductEdit({ params }: { params: Promise<{ id: string }
     <form onSubmit={save}>
       <PageTitle title={isNew ? "New product" : p.name}>
         {!isNew && <button type="button" onClick={async () => { try { const r = await duplicateProduct(p); toast("Copy created as a draft"); router.push(`/admin/products/${r.item._id}`); } catch (e) { toast((e as Error).message, "error"); } }} className="btn !py-2.5 border border-navy/15"><Copy size={15} /> Duplicate</button>}
-        {!isNew && <button type="button" onClick={async () => { if (confirm("Archive this product? It will disappear from the shop.")) { await api(`/api/admin/r/products/${id}`, "DELETE"); toast("Archived"); router.push("/admin/products"); } }} className="btn !py-2.5 border border-red-200 text-red-700">Archive</button>}
+        {!isNew && <button type="button" onClick={async () => { if (!confirm("Archive this product? It will disappear from the shop.")) return; try { await api(`/api/admin/r/products/${id}`, "DELETE"); toast("Archived"); router.push("/admin/products"); } catch (e) { toast((e as Error).message, "error"); } }} className="btn !py-2.5 border border-red-200 text-red-700">Archive</button>}
         {!isNew && <button type="button" onClick={async () => { try { if (await deleteProduct({ _id: id, name: p.name })) { toast("Deleted"); router.push("/admin/products"); } } catch (e) { toast((e as Error).message, "error"); } }} className="btn !py-2.5 bg-red-600 text-white"><Trash2 size={15} /> Delete</button>}
         <motion.button whileTap={{ scale: 0.95 }} className="btn-primary !py-2.5" disabled={busy}>{busy && <Loader2 size={15} className="animate-spin" />} Save product</motion.button>
       </PageTitle>
@@ -64,8 +72,8 @@ export default function ProductEdit({ params }: { params: Promise<{ id: string }
           <div className="grid gap-4 rounded-2xl bg-card p-6 md:grid-cols-2">
             <div><label className="label">Name</label><input className="field" required value={p.name} onChange={(e) => setP({ ...p, name: e.target.value, slug: isNew ? slugify(e.target.value) : p.slug })} /></div>
             {T("slug", "URL slug", false, "Used in the product link.")}
-            {T("flavour", "Flavour")}
-            <div><label className="label">Category</label><select className="field" value={p.category} onChange={(e) => set("category", e.target.value)}>{CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></div>
+            {T("flavour", "Range label", false, "Shown above the name, such as Classic Range.")}
+            <div><label className="label">Flavour range</label><select className="field" value={p.category} onChange={(e) => set("category", e.target.value)}>{!ranges.some((r) => r.slug === p.category) && <option value={p.category ?? ""}>{p.category || "Choose one"}</option>}{ranges.filter((c) => !["cups", "family-packs", "tubs", "bulk"].includes(c.slug)).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></div>
             {T("shortDescription", "Short description", true)}
             {T("description", "Full description", true)}
           </div>
@@ -82,8 +90,21 @@ export default function ProductEdit({ params }: { params: Promise<{ id: string }
                   <input className="field !py-2" placeholder="SKU (auto)" value={v.sku} onChange={(e) => setV(i, "sku", e.target.value)} />
                   <div className="flex items-center justify-between gap-2">
                     <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={v.active !== false} onChange={(e) => setV(i, "active", e.target.checked)} /> On</label>
-                    {p.variants.length > 1 && <button type="button" onClick={() => set("variants", p.variants.filter((_, j) => j !== i))} className="text-red-600" aria-label="Remove size"><Trash2 size={15} /></button>}
+                    {p.variants.length > 1 && (
+                      <span className="flex items-center gap-1">
+                        <button type="button" onClick={() => moveV(i, -1)} disabled={i === 0} className="text-navy/60 disabled:opacity-25" aria-label="Move size up"><ArrowUp size={14} /></button>
+                        <button type="button" onClick={() => moveV(i, 1)} disabled={i === p.variants.length - 1} className="text-navy/60 disabled:opacity-25" aria-label="Move size down"><ArrowDown size={14} /></button>
+                        <button type="button" onClick={() => { if (confirm(`Remove the "${v.label || "untitled"}" size? It's removed when you save.`)) set("variants", p.variants.filter((_, j) => j !== i)); }} className="text-red-600" aria-label="Remove size"><Trash2 size={15} /></button>
+                      </span>
+                    )}
                   </div>
+                  <details className="col-span-2 md:col-span-8" open={/4\s*l|bulk/i.test(`${v.label} ${v.size}`) || undefined}>
+                    <summary className="cursor-pointer text-xs font-semibold text-navy/60">Photo of this pack and wholesale</summary>
+                    <div className="mt-3 grid gap-3 md:grid-cols-[1fr_auto]">
+                      <MediaField value={v.image ? [v.image] : []} onChange={(x) => setV(i, "image", x[0] ?? "")} folder="products" multiple={false} />
+                      <label className="flex items-center gap-2 self-start text-sm"><input type="checkbox" checked={v.wholesale ?? /4\s*l|bulk/i.test(`${v.label} ${v.size}`)} onChange={(e) => setV(i, "wholesale", e.target.checked)} /> Show in the wholesale section</label>
+                    </div>
+                  </details>
                 </div>
               ))}
             </div>

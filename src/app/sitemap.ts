@@ -6,7 +6,7 @@ import { Product } from "@/lib/models";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = ["", "/about", "/products", "/pricing", "/manufacturing", "/catering", "/wholesale", "/gallery", "/contact", "/faq", "/policies/privacy", "/policies/terms", "/policies/cancellation-refund", "/policies/shipping-delivery"];
+  const pages = ["", "/about", "/products", "/pricing", "/manufacturing", "/catering", "/wholesale", "/become-a-distributor", "/retailer-registration", "/gallery", "/contact", "/faq", "/policies/privacy", "/policies/terms", "/policies/cancellation-refund", "/policies/shipping-delivery"];
   const products = await safeQuery(async () => await Product.find({ status: "active", isPlaceholder: { $ne: true } }).select("slug updatedAt").lean(), []);
   return [
     ...pages.map((p) => ({ url: `${SITE.url}${p}`, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.7 })),

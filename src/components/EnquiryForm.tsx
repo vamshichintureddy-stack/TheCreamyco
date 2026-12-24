@@ -41,7 +41,7 @@ export function EnquiryForm({ defaultType = "general", dark = false, lockType = 
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         access_key: WEB3FORMS_ACCESS_KEY,
-        subject: `THE CREAMY CO — ${typeLabel} from ${data.name}`,
+        subject: `THE CREAMY CO: ${typeLabel} from ${data.name}`,
         from_name: "THE CREAMY CO Website",
         enquiry_type: typeLabel,
         name: data.name,
@@ -54,7 +54,7 @@ export function EnquiryForm({ defaultType = "general", dark = false, lockType = 
         quantity: data.quantity || undefined,
         message: data.message || "(No message)",
       }),
-    }).then((r) => r.json());
+    }).then((r) => r.json()).catch(() => null);
 
     const dbPromise = fetch("/api/enquiries", {
       method: "POST",
@@ -63,9 +63,11 @@ export function EnquiryForm({ defaultType = "general", dark = false, lockType = 
     }).catch(() => null);
 
     try {
-      const [w3] = await Promise.all([web3Promise, dbPromise]);
-      if (!w3?.success) {
-        setError(w3?.message || "Couldn't send your enquiry. Please call us instead.");
+      // The enquiry has reached us if either our own system or the email service took it.
+      const [w3, db] = await Promise.all([web3Promise, dbPromise]);
+      if (!w3?.success && !db?.ok) {
+        const why = await db?.json().catch(() => null);
+        setError(why?.error || "Couldn't send your enquiry. Please call us instead.");
         setState("idle");
         return;
       }
@@ -78,9 +80,9 @@ export function EnquiryForm({ defaultType = "general", dark = false, lockType = 
 
   const f = clsx(
     "field",
-    dark ? "!border-butter/15 !bg-butter/[0.06] !text-butter placeholder:!text-butter/35 focus:!border-[#e3c79f] focus:!ring-[#e3c79f]/25" : "!rounded-lg !border-ink/15 !bg-card/80 !text-ink placeholder:!text-ink/35 focus:!border-ink focus:!ring-toffee/15"
+    dark ? "!border-ink/15 !bg-ink/[0.06] !text-ink placeholder:!text-ink/35 focus:!border-gold focus:!ring-gold/25" : "!rounded-lg !border-ink/15 !bg-card/80 !text-ink placeholder:!text-ink/35 focus:!border-ink focus:!ring-toffee/15"
   );
-  const l = clsx("label", dark ? "!text-butter/65" : "!text-ink/60");
+  const l = clsx("label", dark ? "!text-ink/65" : "!text-ink/60");
 
   return (
     <AnimatePresence mode="wait">
@@ -89,17 +91,17 @@ export function EnquiryForm({ defaultType = "general", dark = false, lockType = 
           key="done"
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          className={clsx("rounded-2xl p-10 text-center", dark ? "border border-butter/15 bg-butter/[0.04] text-butter" : "bg-paper-deep/60 text-ink")}
+          className={clsx("rounded-2xl p-10 text-center", dark ? "border border-ink/15 bg-ink/[0.04] text-ink" : "bg-paper-deep/60 text-ink")}
         >
           <CheckCircle2 className="mx-auto text-toffee" size={44} strokeWidth={1.4} />
           <h3 className="mt-4 font-serif text-3xl">Thank you.</h3>
-          <p className={clsx("mt-2", dark ? "text-butter/75" : "text-ink/65")}>
+          <p className={clsx("mt-2", dark ? "text-ink/75" : "text-ink/65")}>
             Your enquiry has reached our team. We'll be in touch soon.
           </p>
           <button
             type="button"
             onClick={() => setState("idle")}
-            className={clsx("mt-6 text-xs font-semibold underline underline-offset-4", dark ? "text-[#e3c79f]" : "text-ink")}
+            className={clsx("mt-6 text-xs font-semibold underline underline-offset-4", dark ? "text-gold" : "text-ink")}
           >
             Send another enquiry
           </button>
@@ -116,13 +118,13 @@ export function EnquiryForm({ defaultType = "general", dark = false, lockType = 
                     key={v}
                     onClick={() => setType(v)}
                     className={clsx(
-                      "rounded-full border px-3.5 py-2 text-xs font-semibold transition-all duration-200",
+                      "rounded-lg border px-3.5 py-2 text-xs font-semibold transition-all duration-200",
                       type === v
                         ? dark
-                          ? "border-[#e3c79f] bg-[#e3c79f] text-ink shadow-sm"
+                          ? "border-gold bg-gold text-oncta shadow-sm"
                           : "border-ink bg-ink text-butter shadow-sm"
                         : dark
-                          ? "border-butter/20 bg-butter/[0.03] text-butter/75 hover:border-[#e3c79f]/60 hover:text-butter"
+                          ? "border-ink/20 bg-ink/[0.03] text-ink/75 hover:border-gold/60 hover:text-ink"
                           : "border-ink/15 bg-card/70 text-ink/70 hover:border-ink/40"
                     )}
                   >
@@ -177,9 +179,9 @@ export function EnquiryForm({ defaultType = "general", dark = false, lockType = 
             <textarea id="eq-msg" name="message" rows={3} className={f} placeholder="Tell us about your requirement…" />
           </div>
           <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-          {error && <p className="text-sm text-red-400 sm:col-span-2" role="alert">{error}</p>}
+          {error && <p className="text-sm text-berry sm:col-span-2" role="alert">{error}</p>}
           <div className="pt-1 sm:col-span-2">
-            <button disabled={state === "sending"} className={clsx("group inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-[14px] font-semibold transition disabled:opacity-60", dark ? "bg-butter text-ink hover:bg-card" : "bg-ink text-butter hover:bg-black")}>
+            <button disabled={state === "sending"} className={clsx("group inline-flex items-center gap-2 rounded-lg px-7 py-3.5 text-[14px] font-semibold transition disabled:opacity-60"," bg-cta text-oncta hover:bg-white")}>
               {state === "sending" ? <Loader2 size={16} className="animate-spin" /> : null}
               <span>Send enquiry</span>
               <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />

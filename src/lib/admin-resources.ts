@@ -1,10 +1,12 @@
 import { z } from "zod";
 import type { Model } from "mongoose";
-import { Catalogue, Category, Coupon, DeliveryZone, Enquiry, Event, Product, Testimonial, EVENT_CATEGORIES } from "./models";
+import { Banner, Catalogue, Category, Coupon, DeliveryZone, Enquiry, Event, Product, Review, Testimonial, EVENT_CATEGORIES } from "./models";
 
 const str = z.string().trim();
 const optStr = z.string().trim().optional().or(z.literal("")).transform((v) => v || undefined);
 const num = z.coerce.number();
+// Optional number: a blank box (sent as null or "") means "not set".
+const optNum = z.union([z.literal(""), z.null(), z.coerce.number()]).optional().transform((v) => (v === "" || v === null ? undefined : v));
 const date = z.union([z.coerce.date(), z.literal(""), z.null()]).optional().transform((v) => (v ? v : undefined));
 const httpUrl = z.string().trim().url().refine((v) => /^https?:\/\//i.test(v), "Use a link that starts with https://");
 // Optional media link: an https:// URL or a path on this site such as /images/x.jpg.
@@ -12,6 +14,9 @@ const optUrl = z
   .union([httpUrl, z.string().trim().regex(/^\/(?!\/)[^\s]*$/, "Use an https:// link"), z.literal("")])
   .optional()
   .transform((v) => v || undefined);
+// A photo or file: an https:// link, one of our uploads (/media/...) or a picture that ships with the site.
+const fileUrl = z.union([httpUrl, z.string().trim().regex(/^\/(media|images|videos)\/[\w./-]+$/, "Use an https:// link")]);
+export const optFile = z.union([fileUrl, z.literal(""), z.null()]).optional().transform((v) => v || undefined);
 const slug = str.toLowerCase().regex(/^[a-z0-9-]+$/, "Slug may use lowercase letters, numbers and hyphens");
 
 const variant = z.object({
@@ -25,6 +30,8 @@ const variant = z.object({
   stock: num.int().min(0),
   lowStockThreshold: num.int().min(0).default(5),
   active: z.boolean().default(true),
+  image: optFile,
+  wholesale: z.boolean().optional(),
 });
 
 export type Resource = { model: Model<any>; module: string; schema: z.ZodType<any>; search?: string[]; sort?: Record<string, 1 | -1> };
@@ -42,7 +49,7 @@ export const RESOURCES: Record<string, Resource> = {
       category: optStr,
       shortDescription: optStr,
       description: optStr,
-      images: z.array(httpUrl).default([]),
+      images: z.array(fileUrl).default([]),
       accent: optStr,
       variants: z.array(variant).min(1, "Add at least one size/variant"),
       ingredients: optStr,
@@ -85,11 +92,11 @@ export const RESOURCES: Record<string, Resource> = {
       code: str.toUpperCase().min(3).max(30),
       type: z.enum(["percent", "flat"]),
       value: num.min(0),
-      maxDiscount: z.coerce.number().optional(),
+      maxDiscount: optNum,
       minOrder: num.min(0).default(0),
       startsAt: date,
       endsAt: date,
-      usageLimit: z.coerce.number().optional(),
+      usageLimit: optNum,
       active: z.boolean().default(true),
     }),
   },
@@ -119,7 +126,7 @@ export const RESOURCES: Record<string, Resource> = {
       venue: optStr,
       location: optStr,
       description: optStr,
-      images: z.array(httpUrl).default([]),
+      images: z.array(fileUrl).default([]),
       video: optUrl,
       showInServed: z.boolean().default(false),
       published: z.boolean().default(false),
@@ -128,7 +135,31 @@ export const RESOURCES: Record<string, Resource> = {
   catalogues: {
     model: Catalogue,
     module: "content",
-    schema: z.object({ title: str.min(2), kind: z.enum(["product", "wholesale", "pricelist", "other"]), url: httpUrl, published: z.boolean().default(false) }),
+    schema: z.object({ title: str.min(2), kind: z.enum(["product", "wholesale", "pricelist", "other"]), url: fileUrl, published: z.boolean().default(false) }),
+  },
+  banners: {
+    model: Banner,
+    module: "content",
+    sort: { order: 1, createdAt: -1 },
+    schema: z.object({
+      title: str.min(2, "Write a heading").max(90),
+      text: optStr,
+      image: optFile,
+      mobileImage: optFile,
+      buttonLabel: optStr,
+      buttonLink: optUrl,
+      order: num.default(0),
+      active: z.boolean().default(false),
+      startsAt: date,
+      endsAt: date,
+    }),
+  },
+  // Reviews are written by customers. The team can only approve or reject them.
+  reviews: {
+    model: Review,
+    module: "reviews",
+    search: ["name", "productName", "text"],
+    schema: z.object({ status: z.enum(["pending", "approved", "rejected"]) }).transform((d) => ({ ...d, reviewedAt: new Date() })),
   },
   enquiries: {
     model: Enquiry,

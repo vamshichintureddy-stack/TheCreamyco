@@ -120,7 +120,7 @@ export default function Products() {
         <StatCard label="Sold out" value={all ? stats.out : "…"} hint="Sizes customers can't order" tone="out" icon={<PackageX size={16} />} active={stockF === "out"} onClick={() => setStockF(stockF === "out" ? "" : "out")} />
       </div>
 
-      <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-[#ebe8f1] bg-white p-3 lg:flex-row lg:items-center">
+      <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-[#e8e0f6] bg-white p-3 lg:flex-row lg:items-center">
         <label className="relative flex-1 lg:max-w-xs">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-navy/35" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, flavour or SKU" className="field !py-2 !pl-9" aria-label="Search products" />

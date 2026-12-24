@@ -124,7 +124,7 @@ export function PincodeCheck({ compact = false, onResult }: { compact?: boolean;
             {res.serviceable ? <MapPin size={18} /> : <AlertCircle size={18} />}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-ink/45">{res.serviceable ? "Delivering to" : "Can't deliver to"}</p>
+            <p className="text-[13px] font-bold text-ink/45">{res.serviceable ? "Delivering to" : "Can't deliver to"}</p>
             <p className="truncate text-[14.5px] font-semibold">{[area, shownPin].filter(Boolean).join(" · ") || "your location"}</p>
             {res.serviceable && (
               <p className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-ink/55">
@@ -154,7 +154,7 @@ export function PincodeCheck({ compact = false, onResult }: { compact?: boolean;
                 className="field !rounded-full !py-2.5 !pl-10 text-[14px]"
               />
             </div>
-            <button className="shrink-0 rounded-full bg-ink px-5 text-[13.5px] font-semibold text-butter transition hover:bg-black disabled:opacity-60" disabled={!!loading}>
+            <button className="shrink-0 rounded-lg bg-cta px-5 text-[13.5px] font-semibold text-oncta transition hover:bg-white disabled:opacity-60" disabled={!!loading}>
               {loading === "pin" ? <Loader2 size={15} className="animate-spin" /> : "Check"}
             </button>
           </form>

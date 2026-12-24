@@ -5,25 +5,25 @@ import { BellRing, Check, Loader2 } from "lucide-react";
 import clsx from "clsx";
 
 /**
- * Greys out the picture and lays a rubber-stamp "Out of stock" mark over it.
+ * Greys out the picture and puts an "Out of stock" label over it.
  * Put it inside a `relative` image box. The product stays on the page but can't be ordered.
  */
 export function SoldOutStamp({ size = "md", note = "Back soon" }: { size?: "sm" | "md" | "lg"; note?: string }) {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 z-[2] grid place-items-center bg-white/45 backdrop-grayscale-[0.85]">
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-[2] grid place-items-center bg-deep/50 backdrop-grayscale-[0.85]">
       <motion.div
-        initial={{ scale: 1.6, opacity: 0, rotate: -4 }}
-        animate={{ scale: 1, opacity: 1, rotate: -12 }}
-        transition={{ type: "spring", stiffness: 260, damping: 18 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
         className={clsx(
-          "rounded-[10px] border-[3px] border-double border-[#b3363b] bg-white/80 text-center font-extrabold uppercase text-[#b3363b] shadow-[0_6px_18px_-8px_rgba(179,54,59,0.5)]",
-          size === "sm" && "px-2.5 py-1 text-[11px] tracking-[0.14em]",
-          size === "md" && "px-4 py-1.5 text-[15px] tracking-[0.16em]",
-          size === "lg" && "px-6 py-2.5 text-[26px] tracking-[0.18em]"
+          "rounded-md bg-deep/85 text-center font-semibold text-ink",
+          size === "sm" && "px-2.5 py-1 text-[13px] ",
+          size === "md" && "px-4 py-1.5 text-[15px] ",
+          size === "lg" && "px-6 py-3 text-[22px]"
         )}
       >
         Out of stock
-        {note && size !== "sm" && <span className={clsx("block font-bold normal-case tracking-normal text-[#b3363b]/80", size === "lg" ? "text-[13px]" : "text-[10.5px]")}>{note}</span>}
+        {note && size !== "sm" && <span className={clsx("block font-medium text-ink/70", size === "lg" ? "text-[13px]" : "text-[12px]")}>{note}</span>}
       </motion.div>
     </div>
   );
@@ -55,7 +55,7 @@ export function NotifyWhenBack({ productId, name, className }: { productId: stri
       <p className="flex items-center gap-2 text-[14px] font-semibold"><BellRing size={16} className="text-toffee" /> Sold out right now. Get an email when it&apos;s back?</p>
       <div className="mt-3 flex gap-2">
         <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" aria-label="Your email" className="field !py-2.5" />
-        <button disabled={state === "busy"} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-5 text-[13.5px] font-semibold text-butter transition hover:bg-black disabled:opacity-60">
+        <button disabled={state === "busy"} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-cta px-5 text-[13.5px] font-semibold text-oncta transition hover:bg-white disabled:opacity-60">
           {state === "busy" && <Loader2 size={14} className="animate-spin" />} Notify me
         </button>
       </div>

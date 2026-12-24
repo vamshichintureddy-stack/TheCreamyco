@@ -1,16 +1,11 @@
 import Link from "next/link";
-import { ScoopArt } from "@/components/ScoopArt";
+import { StudioHero } from "@/components/studio/Studio";
 
 export default function NotFound() {
   return (
-    <section className="grid min-h-[80vh] place-items-center bg-cream px-6 pt-28 text-center">
-      <div>
-        <ScoopArt kind="cone" accent="#E9A2AB" className="mx-auto h-48 w-auto -rotate-12" />
-        <p className="eyebrow mt-6">404</p>
-        <h1 className="h2 mt-2">This scoop has melted away.</h1>
-        <p className="lede mt-3">The page you're looking for doesn't exist.</p>
-        <Link href="/" className="btn-primary mt-8">Back to home</Link>
-      </div>
-    </section>
+    <StudioHero pack="tub" title="This page isn't here" intro="The link may be old, or the address may have a typing mistake.">
+      <Link href="/products" className="btn-primary">See all flavours</Link>
+      <Link href="/" className="btn-ghost">Back to home</Link>
+    </StudioHero>
   );
 }
