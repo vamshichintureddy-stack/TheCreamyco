@@ -53,7 +53,7 @@ export function OrderTracker({ status, paymentStatus }: { status: string; paymen
           const current = i === idx;
           return (
             <motion.li key={f.s} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }} className="flex items-center gap-4 md:flex-col md:text-center">
-              <span className={clsx("relative grid size-10 shrink-0 place-items-center rounded-full", done ? "bg-navy text-gold" : "border border-navy/15 bg-cream text-navy/30")}>
+              <span className={clsx("relative grid size-10 shrink-0 place-items-center rounded-full", done ? "bg-cta text-oncta" : "border border-navy/15 bg-cream text-navy/30")}>
                 {current && <motion.span className="absolute inset-0 rounded-full border-2 border-gold" animate={{ scale: [1, 1.35], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 1.6 }} />}
                 <f.icon size={17} />
               </span>

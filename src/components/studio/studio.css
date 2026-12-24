@@ -112,6 +112,7 @@
   .fr-under button { width: 46px; height: 46px; }
 }
 @media (max-width: 480px) { .fr-under p { display: none; } }
+@media (max-width: 1023px) { body:has(.pay-bar) { --fab-lift: 84px; } }
 @media (max-width: 767px) { body:has(.st-hero) { --fab-lift: 136px; } }
 @media (prefers-reduced-motion: reduce) { .st-smoke::before { animation: none !important; } }
 @media (min-width: 600px) and (orientation: portrait) { .st-stage { top: calc((var(--h) - var(--w) / .56104) * .37); } .st-bar { bottom: 84px; } .st-actions { inset-block-start: calc(var(--h) - 88px - 70px); } }

@@ -39,11 +39,11 @@ export function AccountDashboard({ user, orders, addresses }: { user: SessionUse
       {/* ---------- header card ---------- */}
       <header className="relative isolate overflow-hidden rounded-xl bg-violet-deep p-6 text-ink shadow-[0_40px_80px_-40px_rgba(0,0,0,0.7)] sm:p-10">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/scenes/td.webp" alt="" className="absolute inset-0 -z-10 hidden size-full object-cover object-[50%_82%] md:block" />
+        <img src="/images/scenes/td.webp" alt="" className="absolute inset-0 -z-10 hidden size-full object-cover object-[50%_82%] lg:block" />
 
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
           <span className="grid size-20 shrink-0 place-items-center rounded-full bg-cta text-[28px] font-medium text-oncta">{initials || "?"}</span>
-          <div className="min-w-0 md:pr-52">
+          <div className="min-w-0 lg:pr-52">
             <p className="text-[13px] font-bold text-gold">My account</p>
             <h1 className="mt-1.5 font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-[1.02] tracking-[-0.025em]">
               Hello, <em className="font-medium text-gold">{user.name.split(" ")[0]}.</em>
@@ -56,7 +56,7 @@ export function AccountDashboard({ user, orders, addresses }: { user: SessionUse
           </div>
         </div>
 
-        <dl className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-6 md:max-w-[46%]">
+        <dl className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-6 lg:max-w-[46%]">
           {[
             { k: "Orders", v: counts.orders, go: () => setTab("orders") },
             { k: "Addresses", v: counts.addresses, go: () => setTab("addresses") },

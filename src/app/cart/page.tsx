@@ -192,8 +192,8 @@ export default function CartPage() {
 
       {/* sticky pay bar on phones and tablets */}
       {items.length > 0 && !blocked && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-butter/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
-          <Link href={checkoutHref} className="flex items-center justify-between rounded-2xl bg-ink px-5 py-3.5 text-butter">
+        <div className="pay-bar fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-butter/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+          <Link href={checkoutHref} className="flex items-center justify-between rounded-lg bg-cta px-5 py-3.5 text-oncta">
             <span className="leading-tight"><span className="block text-[16px] font-bold tabular-nums">{inr(total)}</span><span className="text-[11px] tracking-wider opacity-70">TO PAY</span></span>
             <span className="inline-flex items-center gap-2 text-[15px] font-semibold">Checkout <ArrowRight size={16} /></span>
           </Link>

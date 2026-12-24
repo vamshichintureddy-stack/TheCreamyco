@@ -128,7 +128,7 @@ export function MenuBoard({ products, ranges, initial }: { products: ProductDTO[
           </div>
 
           <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <label className="relative flex-1 sm:w-64 sm:flex-none">
+            <label className="relative w-full sm:w-64">
               <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden />
               <input
                 value={q}
@@ -147,7 +147,7 @@ export function MenuBoard({ products, ranges, initial }: { products: ProductDTO[
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
               aria-label="Sort"
-              className="rounded-lg border border-ink/15 bg-card py-2.5 pl-3.5 pr-8 text-[13px] font-semibold text-ink focus:border-ink focus:outline-none"
+              className="flex-1 rounded-lg border border-ink/15 bg-card py-2.5 pl-3.5 pr-8 text-[13px] font-semibold text-ink focus:border-ink focus:outline-none"
             >
               <option value="">Our order</option>
               <option value="price-asc">Price: low to high</option>
